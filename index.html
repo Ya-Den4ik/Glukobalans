@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ГлюкоБаланс — Щоденник харчування, БЖВ та ХО</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-2: #eef2f6;
+      --text: #161c24;
+      --text-muted: #637381;
+      --border: #dfe5ec;
+      --primary: #1a73e8;
+      --primary-soft: rgba(26, 115, 232, 0.12);
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.14);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.15);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.14);
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+      --nav-h: 66px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1419;
+      --surface: #192129;
+      --surface-2: #222d38;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #2c3a47;
+      --primary: #4ea1ff;
+      --primary-soft: rgba(78, 161, 255, 0.16);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.18);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.16);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);
+      line-height: 1.4;
+      font-size: 15px;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.2px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #16a34a, #1a73e8);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+      font-family: inherit;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); }
+    .btn-surface { background: var(--surface-2); color: var(--text); }
+    .btn-danger { background: var(--red-soft); color: var(--red); }
+    .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 14px 0;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .date-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+    }
+
+    .date-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: none;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .date-center {
+      text-align: center;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .date-label {
+      font-weight: 700;
+      font-size: 15px;
+      text-transform: capitalize;
+    }
+
+    .date-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .summary-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-box {
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 11px 12px;
+    }
+
+    .kpi-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-val {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+
+    .kpi-val span {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .progress {
+      height: 7px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 7px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    .progress-bar.ok { background: var(--green); }
+    .progress-bar.warn { background: var(--amber); }
+    .progress-bar.over { background: var(--red); }
+
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .macro-chip {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .macro-chip .m-name {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .macro-chip .m-val {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .macro-chip .m-goal {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .meal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .meal-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .meal-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .entry-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .entry-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+
+    .entry-main {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .entry-name {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .entry-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover { background: var(--red-soft); color: var(--red); }
+
+    .empty-meal {
+      font-size: 13px;
+      color: var(--text-muted);
+      padding: 4px 2px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .pills-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .pills-row::-webkit-scrollbar { display: none; }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-low { background: var(--green-soft); color: var(--green); }
+    .badge-med { background: var(--amber-soft); color: var(--amber); }
+    .badge-high { background: var(--red-soft); color: var(--red); }
+    .badge-neutral { background: var(--surface-2); color: var(--text-muted); }
+
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .product-card:active { transform: scale(0.99); }
+
+    .product-info { min-width: 0; flex: 1; }
+    .product-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .product-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .product-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .product-kcal {
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .product-xe {
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .nav-btn .nav-ico { font-size: 20px; line-height: 1; }
+    .nav-btn.active { color: var(--primary); background: var(--primary-soft); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(10, 15, 25, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+      box-shadow: 0 -6px 30px rgba(0,0,0,0.25);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title { font-size: 18px; font-weight: 800; }
+
+    .grams-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 12px;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .calc-box {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 9px 8px;
+      text-align: center;
+    }
+
+    .calc-box .lbl { font-size: 11px; color: var(--text-muted); }
+    .calc-box .val { font-size: 16px; font-weight: 800; margin-top: 2px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .seg-control {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .seg-control.two { grid-template-columns: 1fr 1fr; }
+
+    .seg-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 9px 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .report-table th, .report-table td {
+      padding: 7px 5px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .report-table th {
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .disclaimer {
+      background: var(--amber-soft);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      border: 1px solid rgba(217, 119, 6, 0.25);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--nav-h) + 18px);
+      transform: translateX(-50%) translateY(20px);
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 90;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .muted { color: var(--text-muted); font-size: 13px; }
+    .section-title { font-weight: 800; font-size: 16px; margin: 0 0 10px; }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+      .app-header, .bottom-nav, .no-print, .modal-backdrop, .toast { display: none !important; }
+      .tab-panel { display: none !important; }
+      #tab-report { display: block !important; }
+      .card { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">⚖️</div>
+      <span>ГлюкоБаланс</span>
+    </div>
+    <button class="btn btn-soft btn-sm" onclick="switchTab('report')">🩺 Звіт лікарю</button>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: DIARY -->
+    <section id="tab-diary" class="tab-panel active">
+      <div class="date-bar">
+        <button class="date-btn" onclick="changeDate(-1)" aria-label="Попередній день">‹</button>
+        <div class="date-center" onclick="goToday()">
+          <div class="date-label" id="date-label"></div>
+          <div class="date-sub" id="date-sub">Натисни, щоб повернутися на сьогодні</div>
+        </div>
+        <button class="date-btn" onclick="changeDate(1)" aria-label="Наступний день">›</button>
+      </div>
+
+      <div class="card">
+        <div class="summary-top">
+          <div class="kpi-box">
+            <div class="kpi-head">
+              <span>Калорії</span>
+              <span id="sum-kcal-pct">0%</span>
+            </div>
+            <div class="kpi-val" id="sum-kcal">0 <span>/ 2000 ккал</span></div>
+            <div class="progress"><div class="progress-bar" id="bar-kcal" style="width:0%"></div></div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-head">
+              <span>Хлібні од. (ХО)</span>
+              <span id="sum-xe-rule">1 ХО = 12 г</span>
+            </div>
+            <div class="kpi-val" id="sum-xe">0.0 <span>/ 15 ХО</span></div>
+            <div class="progress"><div class="progress-bar" id="bar-xe" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="macro-grid">
+          <div class="macro-chip">
+            <div class="m-name">Білки</div>
+            <div class="m-val" id="sum-p">0 г</div>
+            <div class="m-goal" id="goal-p">/ 100 г</div>
+          </div>
+          <div class="macro-chip">
+            <div class="m-name">Жири</div>
+            <div class="m-val" id="sum-f">0 г</div>
+            <div class="m-goal" id="goal-f">/ 70 г</div>
+          </div>
+          <div class="macro-chip">
+            <div class="m-name">Вуглеводи</div>
+            <div class="m-val" id="sum-c">0 г</div>
+            <div class="m-goal" id="goal-c">/ 180 г</div>
+          </div>
+          <div class="macro-chip">
+            <div class="m-name">Клітковина</div>
+            <div class="m-val" id="sum-fib">0 г</div>
+            <div class="m-goal" id="goal-fib">/ 30 г</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="meals-container"></div>
+
+      <div class="card">
+        <div class="field" style="margin-bottom:0">
+          <label for="day-note">📝 Нотатка за день (цукор, самопочуття, активність)</label>
+          <input id="day-note" class="input" type="text" placeholder="Наприклад: натще 5.8, після обіду 7.1, ходьба 40 хв" oninput="saveDayNote(this.value)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PRODUCTS & CALCULATOR -->
+    <section id="tab-products" class="tab-panel">
+      <div class="card" style="padding:12px">
+        <div class="row-between" style="margin-bottom:10px">
+          <input id="search-input" class="input" type="search" placeholder="🔍 Пошук продукту (гречка, сир, форель...)" oninput="renderProducts()" />
+          <button class="btn btn-primary btn-sm" style="white-space:nowrap;height:43px" onclick="openCustomModal()">+ Свій</button>
+        </div>
+
+        <div class="pills-row" id="gi-filters">
+          <button class="pill active" data-gi="all" onclick="setGiFilter('all')">Усі ГІ</button>
+          <button class="pill" data-gi="low" onclick="setGiFilter('low')">🟢 Низький ≤55</button>
+          <button class="pill" data-gi="med" onclick="setGiFilter('med')">🟡 Середній 56–69</button>
+          <button class="pill" data-gi="high" onclick="setGiFilter('high')">🔴 Високий ≥70</button>
+        </div>
+
+        <div class="pills-row" id="cat-filters" style="margin-bottom:0"></div>
+      </div>
+
+      <div class="row-between" style="margin:0 4px 8px">
+        <span class="muted" id="products-count">Знайдено: 0</span>
+        <span class="muted" id="target-meal-hint"></span>
+      </div>
+
+      <div id="products-list"></div>
+    </section>
+
+    <!-- TAB 3: DOCTOR REPORT -->
+    <section id="tab-report" class="tab-panel">
+      <div class="card no-print">
+        <h2 class="section-title">🩺 Звіт для лікаря</h2>
+        <div class="field">
+          <label for="report-patient">ПІБ або ім'я пацієнта (необов'язково)</label>
+          <input id="report-patient" class="input" type="text" placeholder="Наприклад: Іваненко Денис" oninput="savePatientName(this.value)" />
+        </div>
+
+        <div class="field">
+          <label>Період звіту</label>
+          <div class="pills-row" id="period-pills" style="margin-bottom:0">
+            <button class="pill active" data-period="1" onclick="setReportPeriod('1')">Сьогодні</button>
+            <button class="pill" data-period="7" onclick="setReportPeriod('7')">7 днів</button>
+            <button class="pill" data-period="14" onclick="setReportPeriod('14')">14 днів</button>
+            <button class="pill" data-period="30" onclick="setReportPeriod('30')">30 днів</button>
+            <button class="pill" data-period="all" onclick="setReportPeriod('all')">Весь період</button>
+          </div>
+        </div>
+
+        <div class="export-grid">
+          <button class="btn btn-primary" onclick="downloadReportHTML()">📄 HTML / PDF-файл</button>
+          <button class="btn btn-soft" onclick="window.print()">🖨️ Друк / PDF</button>
+          <button class="btn btn-surface" onclick="downloadReportCSV()">📊 Excel (CSV)</button>
+          <button class="btn btn-surface" onclick="copyReportText()">📋 Копіювати текст</button>
+        </div>
+        <button class="btn btn-soft btn-block" style="margin-top:8px" onclick="shareReport()">📤 Поділитися звітом</button>
+      </div>
+
+      <div class="card" id="report-preview"></div>
+
+      <div class="disclaimer">
+        ⚠️ <strong>Медичний дисклеймер:</strong> дані в додатку мають інформаційний характер і призначені для самоконтролю раціону. Вони не є медичною рекомендацією та не замінюють консультацію ендокринолога чи підбір дози інсуліну.
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <h2 class="section-title">⚙️ Розрахунок ХО та тема</h2>
+        <div class="field">
+          <label>Правило хлібних одиниць (ХО)</label>
+          <div class="seg-control two">
+            <button class="seg-btn" id="xe-10" onclick="setXeRule(10)">1 ХО = 10 г вугл.</button>
+            <button class="seg-btn" id="xe-12" onclick="setXeRule(12)">1 ХО = 12 г вугл.</button>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:0">
+          <label>Оформлення</label>
+          <div class="seg-control">
+            <button class="seg-btn" id="theme-auto" onclick="setTheme('auto')">Авто (TG)</button>
+            <button class="seg-btn" id="theme-light" onclick="setTheme('light')">Світла</button>
+            <button class="seg-btn" id="theme-dark" onclick="setTheme('dark')">Темна</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">🎯 Денні цілі</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="set-kcal">Калорії (ккал)</label>
+            <input id="set-kcal" class="input" type="number" min="500" max="6000" onchange="saveGoals()" />
+          </div>
+          <div class="field">
+            <label for="set-xe">Хлібні одиниці (ХО)</label>
+            <input id="set-xe" class="input" type="number" step="0.5" min="1" max="50" onchange="saveGoals()" />
+          </div>
+          <div class="field">
+            <label for="set-p">Білки (г)</label>
+            <input id="set-p" class="input" type="number" min="10" max="400" onchange="saveGoals()" />
+          </div>
+          <div class="field">
+            <label for="set-f">Жири (г)</label>
+            <input id="set-f" class="input" type="number" min="10" max="300" onchange="saveGoals()" />
+          </div>
+          <div class="field">
+            <label for="set-c">Вуглеводи (г)</label>
+            <input id="set-c" class="input" type="number" min="10" max="600" onchange="saveGoals()" />
+          </div>
+          <div class="field">
+            <label for="set-fib">Клітковина (г)</label>
+            <input id="set-fib" class="input" type="number" min="5" max="120" onchange="saveGoals()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">💾 Дані та резервна копія</h2>
+        <p class="muted" style="margin-top:0">Усі записи зберігаються локально на твоєму пристрої.</p>
+        <div class="export-grid">
+          <button class="btn btn-surface" onclick="switchTab('report')">🩺 Звіт для лікаря</button>
+          <button class="btn btn-danger" onclick="clearAllDiary()">🗑️ Очистити щоденник</button>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        ⚠️ <strong>Важливо:</strong> «ГлюкоБаланс» є довідковим інструментом для підрахунку калорій, БЖВ, ХО та ГІ. Програма не ставить діагнозів і не розраховує дозу інсуліну — усі рішення щодо терапії узгоджуй із лікарем.
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="diary" onclick="switchTab('diary')">
+      <span class="nav-ico">📓</span>
+      <span>Щоденник</span>
+    </button>
+    <button class="nav-btn" data-tab="products" onclick="switchTab('products')">
+      <span class="nav-ico">🥗</span>
+      <span>Продукти</span>
+    </button>
+    <button class="nav-btn" data-tab="report" onclick="switchTab('report')">
+      <span class="nav-ico">🩺</span>
+      <span>Звіт</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+      <span class="nav-ico">⚙️</span>
+      <span>Налаштування</span>
+    </button>
+  </nav>
+
+  <!-- PORTION CALCULATOR MODAL -->
+  <div class="modal-backdrop" id="calc-modal" onclick="backdropClose(event, 'calc-modal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="cm-title">Продукт</div>
+          <div class="product-meta" id="cm-badges" style="margin-top:5px"></div>
+        </div>
+        <button class="icon-btn" onclick="closeModal('calc-modal')">✕</button>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:8px">
+        <div class="field" style="margin-bottom:0">
+          <label for="cm-grams">Вага порції (г / мл)</label>
+          <input id="cm-grams" class="input" type="number" inputmode="decimal" min="1" max="5000" value="100" oninput="updateCalcPreview()" />
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="cm-meal">Прийом їжі</label>
+          <select id="cm-meal" class="select">
+            <option value="breakfast">🌅 Сніданок</option>
+            <option value="lunch">☀️ Обід</option>
+            <option value="dinner">🌙 Вечеря</option>
+            <option value="snack">🍎 Перекус</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grams-chips">
+        <button class="pill" onclick="setCalcGrams(30)">30 г</button>
+        <button class="pill" onclick="setCalcGrams(50)">50 г</button>
+        <button class="pill" onclick="setCalcGrams(100)">100 г</button>
+        <button class="pill" onclick="setCalcGrams(150)">150 г</button>
+        <button class="pill" onclick="setCalcGrams(200)">200 г</button>
+        <button class="pill" onclick="setCalcGrams(250)">250 г</button>
+      </div>
+
+      <div class="calc-grid">
+        <div class="calc-box"><div class="lbl">Калорії</div><div class="val" id="cm-kcal">0</div></div>
+        <div class="calc-box"><div class="lbl">Хлібні од.</div><div class="val" id="cm-xe" style="color:var(--primary)">0.0 ХО</div></div>
+        <div class="calc-box"><div class="lbl">ГН порції</div><div class="val" id="cm-gl">0.0</div></div>
+        <div class="calc-box"><div class="lbl">Білки</div><div class="val" id="cm-p">0 г</div></div>
+        <div class="calc-box"><div class="lbl">Жири</div><div class="val" id="cm-f">0 г</div></div>
+        <div class="calc-box"><div class="lbl">Вугл. / Клітк.</div><div class="val" id="cm-cf">0 / 0 г</div></div>
+      </div>
+
+      <div id="cm-actions" style="display:flex;gap:8px">
+        <button class="btn btn-primary btn-block" id="cm-save-btn" onclick="confirmAddEntry()">Додати в щоденник</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM PRODUCT MODAL -->
+  <div class="modal-backdrop" id="custom-modal" onclick="backdropClose(event, 'custom-modal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="modal-title">+ Додати свій продукт</div>
+        <button class="icon-btn" onclick="closeModal('custom-modal')">✕</button>
+      </div>
+      <div class="field">
+        <label for="cp-name">Назва продукту або страви</label>
+        <input id="cp-name" class="input" type="text" placeholder="Наприклад: Сирники домашні" />
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="cp-state">Стан</label>
+          <select id="cp-state" class="select">
+            <option value="готовий">готовий</option>
+            <option value="варений">варений</option>
+            <option value="сирий">сирий</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cp-kcal">Ккал на 100 г</label>
+          <input id="cp-kcal" class="input" type="number" inputmode="decimal" min="0" placeholder="150" />
+        </div>
+        <div class="field">
+          <label for="cp-p">Білки (г)</label>
+          <input id="cp-p" class="input" type="number" inputmode="decimal" min="0" placeholder="10" />
+        </div>
+        <div class="field">
+          <label for="cp-f">Жири (г)</label>
+          <input id="cp-f" class="input" type="number" inputmode="decimal" min="0" placeholder="5" />
+        </div>
+        <div class="field">
+          <label for="cp-c">Вуглеводи (г)</label>
+          <input id="cp-c" class="input" type="number" inputmode="decimal" min="0" placeholder="18" />
+        </div>
+        <div class="field">
+          <label for="cp-fib">Клітковина (г)</label>
+          <input id="cp-fib" class="input" type="number" inputmode="decimal" min="0" placeholder="2" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="cp-gi">Глікемічний індекс (0–100)</label>
+        <input id="cp-gi" class="input" type="number" inputmode="numeric" min="0" max="110" value="40" />
+      </div>
+      <button class="btn btn-primary btn-block" onclick="saveCustomProduct()">Зберегти продукт</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const BASE_PRODUCTS = [{"id": 1, "name": "Гречка (варена на воді)", "cat": "Крупи та хліб", "state": "варений", "kcal": 110, "p": 4.2, "f": 1.1, "c": 21.3, "fib": 2.7, "gi": 50}, {"id": 2, "name": "Гречка (суха крупа)", "cat": "Крупи та хліб", "state": "сирий", "kcal": 343, "p": 13.2, "f": 3.4, "c": 62.0, "fib": 10.0, "gi": 50}, {"id": 3, "name": "Вівсянка плющена (варена на воді)", "cat": "Крупи та хліб", "state": "варений", "kcal": 88, "p": 3.0, "f": 1.7, "c": 15.0, "fib": 2.0, "gi": 55}, {"id": 4, "name": "Вівсяні пластівці (сухі)", "cat": "Крупи та хліб", "state": "сирий", "kcal": 366, "p": 12.3, "f": 6.2, "c": 61.8, "fib": 8.0, "gi": 55}, {"id": 5, "name": "Перлова каша (варена на воді)", "cat": "Крупи та хліб", "state": "варений", "kcal": 109, "p": 3.1, "f": 0.4, "c": 22.2, "fib": 3.8, "gi": 28}, {"id": 6, "name": "Булгур (варений)", "cat": "Крупи та хліб", "state": "варений", "kcal": 83, "p": 3.1, "f": 0.2, "c": 18.6, "fib": 4.5, "gi": 48}, {"id": 7, "name": "Кіноа (варена)", "cat": "Крупи та хліб", "state": "варений", "kcal": 120, "p": 4.4, "f": 1.9, "c": 21.3, "fib": 2.8, "gi": 53}, {"id": 8, "name": "Рис бурий (варений)", "cat": "Крупи та хліб", "state": "варений", "kcal": 112, "p": 2.6, "f": 0.9, "c": 23.5, "fib": 1.8, "gi": 50}, {"id": 9, "name": "Рис білий (варений)", "cat": "Крупи та хліб", "state": "варений", "kcal": 130, "p": 2.7, "f": 0.3, "c": 28.2, "fib": 0.4, "gi": 73}, {"id": 10, "name": "Пшоняна каша (варена)", "cat": "Крупи та хліб", "state": "варений", "kcal": 119, "p": 3.5, "f": 1.0, "c": 23.7, "fib": 1.3, "gi": 71}, {"id": 11, "name": "Кускус (варений)", "cat": "Крупи та хліб", "state": "варений", "kcal": 112, "p": 3.8, "f": 0.2, "c": 23.2, "fib": 1.4, "gi": 65}, {"id": 12, "name": "Макарони з твердих сортів (варені al dente)", "cat": "Крупи та хліб", "state": "варений", "kcal": 131, "p": 5.0, "f": 1.1, "c": 25.1, "fib": 1.8, "gi": 45}, {"id": 13, "name": "Хліб цільнозерновий", "cat": "Крупи та хліб", "state": "готовий", "kcal": 247, "p": 10.7, "f": 3.4, "c": 41.3, "fib": 6.8, "gi": 51}, {"id": 14, "name": "Хліб житній (бородинський)", "cat": "Крупи та хліб", "state": "готовий", "kcal": 208, "p": 6.8, "f": 1.3, "c": 40.7, "fib": 5.8, "gi": 58}, {"id": 15, "name": "Хліб пшеничний білий", "cat": "Крупи та хліб", "state": "готовий", "kcal": 265, "p": 8.9, "f": 3.2, "c": 49.4, "fib": 2.7, "gi": 75}, {"id": 16, "name": "Хлібці житні цільнозернові", "cat": "Крупи та хліб", "state": "готовий", "kcal": 310, "p": 10.0, "f": 2.1, "c": 57.0, "fib": 14.5, "gi": 50}, {"id": 17, "name": "Лаваш тонкий вірменський", "cat": "Крупи та хліб", "state": "готовий", "kcal": 275, "p": 8.1, "f": 1.0, "c": 56.0, "fib": 2.3, "gi": 70}, {"id": 18, "name": "Висівки вівсяні", "cat": "Крупи та хліб", "state": "готовий", "kcal": 246, "p": 17.3, "f": 7.0, "c": 50.8, "fib": 15.4, "gi": 15}, {"id": 19, "name": "Огірок свіжий", "cat": "Овочі та зелень", "state": "сирий", "kcal": 15, "p": 0.7, "f": 0.1, "c": 3.0, "fib": 0.7, "gi": 15}, {"id": 20, "name": "Помідор свіжий", "cat": "Овочі та зелень", "state": "сирий", "kcal": 18, "p": 0.9, "f": 0.2, "c": 3.9, "fib": 1.2, "gi": 15}, {"id": 21, "name": "Капуста білокачанна свіжа", "cat": "Овочі та зелень", "state": "сирий", "kcal": 25, "p": 1.3, "f": 0.1, "c": 5.8, "fib": 2.5, "gi": 15}, {"id": 22, "name": "Капуста квашена", "cat": "Овочі та зелень", "state": "готовий", "kcal": 19, "p": 0.9, "f": 0.1, "c": 4.3, "fib": 2.9, "gi": 15}, {"id": 23, "name": "Броколі (варена/на пару)", "cat": "Овочі та зелень", "state": "варений", "kcal": 35, "p": 2.4, "f": 0.4, "c": 4.0, "fib": 3.3, "gi": 15}, {"id": 24, "name": "Цвітна капуста (варена)", "cat": "Овочі та зелень", "state": "варений", "kcal": 23, "p": 1.8, "f": 0.5, "c": 4.1, "fib": 2.3, "gi": 15}, {"id": 25, "name": "Кабачок (тушкований/печений)", "cat": "Овочі та зелень", "state": "готовий", "kcal": 24, "p": 1.1, "f": 0.3, "c": 4.6, "fib": 1.1, "gi": 15}, {"id": 26, "name": "Баклажан (запечений)", "cat": "Овочі та зелень", "state": "готовий", "kcal": 35, "p": 0.8, "f": 0.2, "c": 8.7, "fib": 2.5, "gi": 20}, {"id": 27, "name": "Перець болгарський свіжий", "cat": "Овочі та зелень", "state": "сирий", "kcal": 27, "p": 1.0, "f": 0.3, "c": 6.0, "fib": 2.1, "gi": 15}, {"id": 28, "name": "Морква сира", "cat": "Овочі та зелень", "state": "сирий", "kcal": 41, "p": 0.9, "f": 0.2, "c": 9.6, "fib": 2.8, "gi": 35}, {"id": 29, "name": "Морква варена", "cat": "Овочі та зелень", "state": "варений", "kcal": 35, "p": 0.8, "f": 0.2, "c": 8.2, "fib": 3.0, "gi": 49}, {"id": 30, "name": "Буряк варений", "cat": "Овочі та зелень", "state": "варений", "kcal": 44, "p": 1.7, "f": 0.2, "c": 10.0, "fib": 2.0, "gi": 64}, {"id": 31, "name": "Картопля варена в мундирі", "cat": "Овочі та зелень", "state": "варений", "kcal": 87, "p": 1.9, "f": 0.1, "c": 20.1, "fib": 1.8, "gi": 65}, {"id": 32, "name": "Картопляне пюре", "cat": "Овочі та зелень", "state": "готовий", "kcal": 106, "p": 2.1, "f": 3.6, "c": 16.5, "fib": 1.5, "gi": 85}, {"id": 33, "name": "Батат запечений", "cat": "Овочі та зелень", "state": "готовий", "kcal": 90, "p": 2.0, "f": 0.2, "c": 20.7, "fib": 3.3, "gi": 61}, {"id": 34, "name": "Гарбуз запечений", "cat": "Овочі та зелень", "state": "готовий", "kcal": 34, "p": 1.0, "f": 0.1, "c": 7.7, "fib": 1.1, "gi": 75}, {"id": 35, "name": "Цибуля ріпчаста", "cat": "Овочі та зелень", "state": "сирий", "kcal": 40, "p": 1.1, "f": 0.1, "c": 9.3, "fib": 1.7, "gi": 15}, {"id": 36, "name": "Часник свіжий", "cat": "Овочі та зелень", "state": "сирий", "kcal": 149, "p": 6.4, "f": 0.5, "c": 33.1, "fib": 2.1, "gi": 30}, {"id": 37, "name": "Шпинат свіжий", "cat": "Овочі та зелень", "state": "сирий", "kcal": 23, "p": 2.9, "f": 0.4, "c": 3.6, "fib": 2.2, "gi": 15}, {"id": 38, "name": "Печериці (свіжі/тушковані)", "cat": "Овочі та зелень", "state": "готовий", "kcal": 27, "p": 3.1, "f": 0.3, "c": 3.3, "fib": 1.0, "gi": 15}, {"id": 39, "name": "Авокадо", "cat": "Овочі та зелень", "state": "сирий", "kcal": 160, "p": 2.0, "f": 14.7, "c": 8.5, "fib": 6.7, "gi": 15}, {"id": 40, "name": "Морська капуста (ламінарія, без цукру)", "cat": "Овочі та зелень", "state": "готовий", "kcal": 25, "p": 0.9, "f": 0.2, "c": 3.0, "fib": 2.5, "gi": 15}, {"id": 41, "name": "Яблуко зелене", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 52, "p": 0.3, "f": 0.2, "c": 13.8, "fib": 2.4, "gi": 36}, {"id": 42, "name": "Груша свіжа", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 57, "p": 0.4, "f": 0.1, "c": 15.2, "fib": 3.1, "gi": 38}, {"id": 43, "name": "Грейпфрут", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 42, "p": 0.8, "f": 0.1, "c": 10.7, "fib": 1.6, "gi": 25}, {"id": 44, "name": "Апельсин", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 47, "p": 0.9, "f": 0.1, "c": 11.8, "fib": 2.4, "gi": 43}, {"id": 45, "name": "Мандарин", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 53, "p": 0.8, "f": 0.3, "c": 13.3, "fib": 1.8, "gi": 47}, {"id": 46, "name": "Ківі", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 61, "p": 1.1, "f": 0.5, "c": 14.7, "fib": 3.0, "gi": 50}, {"id": 47, "name": "Банан (стиглий)", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 89, "p": 1.1, "f": 0.3, "c": 22.8, "fib": 2.6, "gi": 62}, {"id": 48, "name": "Лохина / Чорниця", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 57, "p": 0.7, "f": 0.3, "c": 14.5, "fib": 2.4, "gi": 53}, {"id": 49, "name": "Малина", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 52, "p": 1.2, "f": 0.7, "c": 11.9, "fib": 6.5, "gi": 32}, {"id": 50, "name": "Полуниця", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 32, "p": 0.7, "f": 0.3, "c": 7.7, "fib": 2.0, "gi": 40}, {"id": 51, "name": "Вишня свіжа", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 50, "p": 1.0, "f": 0.3, "c": 12.2, "fib": 1.6, "gi": 22}, {"id": 52, "name": "Слива", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 46, "p": 0.7, "f": 0.3, "c": 11.4, "fib": 1.4, "gi": 39}, {"id": 53, "name": "Персик", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 39, "p": 0.9, "f": 0.3, "c": 9.5, "fib": 1.5, "gi": 42}, {"id": 54, "name": "Виноград", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 69, "p": 0.7, "f": 0.2, "c": 18.1, "fib": 0.9, "gi": 59}, {"id": 55, "name": "Кавун", "cat": "Фрукти та ягоди", "state": "сирий", "kcal": 30, "p": 0.6, "f": 0.2, "c": 7.6, "fib": 0.4, "gi": 76}, {"id": 56, "name": "Чорнослив сушений", "cat": "Фрукти та ягоди", "state": "готовий", "kcal": 240, "p": 2.2, "f": 0.4, "c": 63.9, "fib": 7.1, "gi": 29}, {"id": 57, "name": "Куряче філе (варене/запечене)", "cat": "М'ясо та птиця", "state": "варений", "kcal": 165, "p": 31.0, "f": 3.6, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 58, "name": "Куряче філе (сире)", "cat": "М'ясо та птиця", "state": "сирий", "kcal": 113, "p": 23.6, "f": 1.9, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 59, "name": "Куряче стегно без шкіри (запечене)", "cat": "М'ясо та птиця", "state": "готовий", "kcal": 195, "p": 25.0, "f": 10.2, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 60, "name": "Філе індички (варене/запечене)", "cat": "М'ясо та птиця", "state": "варений", "kcal": 147, "p": 30.1, "f": 2.1, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 61, "name": "Яловичина пісна (варена)", "cat": "М'ясо та птиця", "state": "варений", "kcal": 215, "p": 28.0, "f": 11.0, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 62, "name": "Телятина (тушкована)", "cat": "М'ясо та птиця", "state": "готовий", "kcal": 172, "p": 26.5, "f": 6.8, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 63, "name": "Свинина вирізка (запечена)", "cat": "М'ясо та птиця", "state": "готовий", "kcal": 190, "p": 27.3, "f": 8.4, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 64, "name": "Печінка куряча (тушкована)", "cat": "М'ясо та птиця", "state": "готовий", "kcal": 167, "p": 24.5, "f": 6.5, "c": 1.0, "fib": 0.0, "gi": 0}, {"id": 65, "name": "Печінка яловича (тушкована)", "cat": "М'ясо та птиця", "state": "готовий", "kcal": 175, "p": 26.5, "f": 4.7, "c": 5.1, "fib": 0.0, "gi": 0}, {"id": 66, "name": "Кролик (тушкований)", "cat": "М'ясо та птиця", "state": "готовий", "kcal": 173, "p": 29.0, "f": 6.3, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 67, "name": "Бастурма яловича", "cat": "М'ясо та птиця", "state": "готовий", "kcal": 240, "p": 42.0, "f": 7.5, "c": 1.0, "fib": 0.0, "gi": 0}, {"id": 68, "name": "Сало свиняче солоне", "cat": "М'ясо та птиця", "state": "готовий", "kcal": 797, "p": 2.4, "f": 89.0, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 69, "name": "Форель слабосолона", "cat": "Риба та морепродукти", "state": "готовий", "kcal": 186, "p": 20.5, "f": 11.4, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 70, "name": "Лосось / Сьомга (запечений)", "cat": "Риба та морепродукти", "state": "готовий", "kcal": 208, "p": 20.4, "f": 13.4, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 71, "name": "Скумбрія (запечена)", "cat": "Риба та морепродукти", "state": "готовий", "kcal": 225, "p": 19.3, "f": 16.5, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 72, "name": "Оселедець слабосолений", "cat": "Риба та морепродукти", "state": "готовий", "kcal": 217, "p": 19.8, "f": 15.4, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 73, "name": "Хек / Мінтай (варений/запечений)", "cat": "Риба та морепродукти", "state": "варений", "kcal": 95, "p": 19.5, "f": 1.8, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 74, "name": "Тунець у власному соку", "cat": "Риба та морепродукти", "state": "готовий", "kcal": 116, "p": 25.5, "f": 0.8, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 75, "name": "Короп (запечений)", "cat": "Риба та морепродукти", "state": "готовий", "kcal": 162, "p": 22.8, "f": 7.2, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 76, "name": "Креветки варені очищені", "cat": "Риба та морепродукти", "state": "варений", "kcal": 99, "p": 24.0, "f": 0.3, "c": 0.2, "fib": 0.0, "gi": 0}, {"id": 77, "name": "Кальмар відварний", "cat": "Риба та морепродукти", "state": "варений", "kcal": 110, "p": 21.2, "f": 2.0, "c": 1.8, "fib": 0.0, "gi": 0}, {"id": 78, "name": "Мідії варені", "cat": "Риба та морепродукти", "state": "варений", "kcal": 120, "p": 18.0, "f": 3.5, "c": 4.2, "fib": 0.0, "gi": 0}, {"id": 79, "name": "Сир кисломолочний 5%", "cat": "Молочне та яйця", "state": "готовий", "kcal": 121, "p": 17.2, "f": 5.0, "c": 1.8, "fib": 0.0, "gi": 30}, {"id": 80, "name": "Сир кисломолочний 9%", "cat": "Молочне та яйця", "state": "готовий", "kcal": 159, "p": 16.7, "f": 9.0, "c": 2.0, "fib": 0.0, "gi": 30}, {"id": 81, "name": "Сир кисломолочний 0%", "cat": "Молочне та яйця", "state": "готовий", "kcal": 85, "p": 18.0, "f": 0.2, "c": 2.5, "fib": 0.0, "gi": 30}, {"id": 82, "name": "Йогурт грецький натуральний (2–4%)", "cat": "Молочне та яйця", "state": "готовий", "kcal": 73, "p": 8.0, "f": 2.5, "c": 4.0, "fib": 0.0, "gi": 35}, {"id": 83, "name": "Кефір 2.5%", "cat": "Молочне та яйця", "state": "готовий", "kcal": 53, "p": 2.9, "f": 2.5, "c": 4.0, "fib": 0.0, "gi": 35}, {"id": 84, "name": "Сироватка молочна", "cat": "Молочне та яйця", "state": "готовий", "kcal": 24, "p": 0.8, "f": 0.2, "c": 4.5, "fib": 0.0, "gi": 35}, {"id": 85, "name": "Молоко 2.5%", "cat": "Молочне та яйця", "state": "готовий", "kcal": 52, "p": 2.8, "f": 2.5, "c": 4.7, "fib": 0.0, "gi": 31}, {"id": 86, "name": "Сметана 15%", "cat": "Молочне та яйця", "state": "готовий", "kcal": 162, "p": 2.6, "f": 15.0, "c": 3.6, "fib": 0.0, "gi": 30}, {"id": 87, "name": "Сир твердий (типу Гауда/Російський)", "cat": "Молочне та яйця", "state": "готовий", "kcal": 356, "p": 25.0, "f": 27.4, "c": 0.5, "fib": 0.0, "gi": 0}, {"id": 88, "name": "Сир Моцарела", "cat": "Молочне та яйця", "state": "готовий", "kcal": 280, "p": 22.0, "f": 21.0, "c": 2.2, "fib": 0.0, "gi": 0}, {"id": 89, "name": "Бринза / Фета", "cat": "Молочне та яйця", "state": "готовий", "kcal": 264, "p": 14.2, "f": 21.3, "c": 4.1, "fib": 0.0, "gi": 0}, {"id": 90, "name": "Яйце куряче варене (1 шт ≈ 55 г)", "cat": "Молочне та яйця", "state": "варений", "kcal": 155, "p": 12.6, "f": 10.6, "c": 1.1, "fib": 0.0, "gi": 0}, {"id": 91, "name": "Масло вершкове 82.5%", "cat": "Молочне та яйця", "state": "готовий", "kcal": 748, "p": 0.5, "f": 82.5, "c": 0.8, "fib": 0.0, "gi": 0}, {"id": 92, "name": "Сочевиця (варена)", "cat": "Бобові, горіхи, насіння", "state": "варений", "kcal": 116, "p": 9.0, "f": 0.4, "c": 20.1, "fib": 7.9, "gi": 32}, {"id": 93, "name": "Квасоля (варена)", "cat": "Бобові, горіхи, насіння", "state": "варений", "kcal": 127, "p": 8.7, "f": 0.5, "c": 22.8, "fib": 6.4, "gi": 29}, {"id": 94, "name": "Нут (варений)", "cat": "Бобові, горіхи, насіння", "state": "варений", "kcal": 164, "p": 8.9, "f": 2.6, "c": 27.4, "fib": 7.6, "gi": 28}, {"id": 95, "name": "Горошок зелений (свіжий/заморожений)", "cat": "Бобові, горіхи, насіння", "state": "готовий", "kcal": 81, "p": 5.4, "f": 0.4, "c": 14.5, "fib": 5.7, "gi": 48}, {"id": 96, "name": "Насіння чіа", "cat": "Бобові, горіхи, насіння", "state": "готовий", "kcal": 486, "p": 16.5, "f": 30.7, "c": 42.1, "fib": 34.4, "gi": 30}, {"id": 97, "name": "Насіння льону", "cat": "Бобові, горіхи, насіння", "state": "готовий", "kcal": 534, "p": 18.3, "f": 42.2, "c": 28.9, "fib": 27.3, "gi": 35}, {"id": 98, "name": "Гарбузове насіння очищене", "cat": "Бобові, горіхи, насіння", "state": "готовий", "kcal": 559, "p": 30.2, "f": 49.0, "c": 10.7, "fib": 6.0, "gi": 25}, {"id": 99, "name": "Кунжут", "cat": "Бобові, горіхи, насіння", "state": "готовий", "kcal": 573, "p": 17.7, "f": 49.7, "c": 23.4, "fib": 11.8, "gi": 35}, {"id": 100, "name": "Волоський горіх", "cat": "Бобові, горіхи, насіння", "state": "готовий", "kcal": 654, "p": 15.2, "f": 65.2, "c": 13.7, "fib": 6.7, "gi": 15}, {"id": 101, "name": "Мигдаль", "cat": "Бобові, горіхи, насіння", "state": "готовий", "kcal": 579, "p": 21.2, "f": 49.9, "c": 21.6, "fib": 12.5, "gi": 15}, {"id": 102, "name": "Фундук", "cat": "Бобові, горіхи, насіння", "state": "готовий", "kcal": 628, "p": 15.0, "f": 60.8, "c": 16.7, "fib": 9.7, "gi": 15}, {"id": 103, "name": "Арахіс смажений без солі", "cat": "Бобові, горіхи, насіння", "state": "готовий", "kcal": 585, "p": 23.7, "f": 49.7, "c": 21.5, "fib": 8.0, "gi": 14}, {"id": 104, "name": "Соняшникове насіння очищене", "cat": "Бобові, горіхи, насіння", "state": "готовий", "kcal": 584, "p": 20.8, "f": 51.5, "c": 20.0, "fib": 8.6, "gi": 35}, {"id": 105, "name": "Борщ український (на пісному бульйоні)", "cat": "Готові страви", "state": "готовий", "kcal": 52, "p": 2.4, "f": 1.8, "c": 6.7, "fib": 1.5, "gi": 45}, {"id": 106, "name": "Омлет із 2 яєць на молоці", "cat": "Готові страви", "state": "готовий", "kcal": 154, "p": 10.6, "f": 11.5, "c": 1.8, "fib": 0.0, "gi": 0}, {"id": 107, "name": "Сирники без цукру (на цільнозерновому борошні)", "cat": "Готові страви", "state": "готовий", "kcal": 182, "p": 15.8, "f": 6.2, "c": 15.4, "fib": 1.8, "gi": 45}, {"id": 108, "name": "Котлета куряча парова", "cat": "Готові страви", "state": "готовий", "kcal": 135, "p": 19.5, "f": 4.2, "c": 4.5, "fib": 0.5, "gi": 20}, {"id": 109, "name": "Вінегрет (з олією)", "cat": "Готові страви", "state": "готовий", "kcal": 85, "p": 1.6, "f": 4.5, "c": 9.8, "fib": 2.6, "gi": 55}, {"id": 110, "name": "Шоколад чорний 85%+", "cat": "Соуси, олії, інше", "state": "готовий", "kcal": 590, "p": 11.5, "f": 48.0, "c": 21.0, "fib": 11.0, "gi": 23}, {"id": 111, "name": "Олія оливкова", "cat": "Соуси, олії, інше", "state": "готовий", "kcal": 884, "p": 0.0, "f": 100.0, "c": 0.0, "fib": 0.0, "gi": 0}, {"id": 112, "name": "Соєвий соус (класичний)", "cat": "Соуси, олії, інше", "state": "готовий", "kcal": 53, "p": 8.1, "f": 0.6, "c": 4.9, "fib": 0.8, "gi": 20}];
+
+    const MEALS = [
+      { id: 'breakfast', label: 'Сніданок', icon: '🌅' },
+      { id: 'lunch', label: 'Обід', icon: '☀️' },
+      { id: 'dinner', label: 'Вечеря', icon: '🌙' },
+      { id: 'snack', label: 'Перекус', icon: '🍎' }
+    ];
+
+    const STORAGE_KEYS = {
+      diary: 'gb_diary_v2',
+      notes: 'gb_notes_v2',
+      custom: 'gb_custom_products_v2',
+      settings: 'gb_settings_v2'
+    };
+
+    const DEFAULT_SETTINGS = {
+      xeGrams: 12,
+      theme: 'auto',
+      patientName: '',
+      goals: { kcal: 2000, xe: 15, p: 100, f: 70, c: 180, fib: 30 }
+    };
+
+    let state = {
+      currentDate: getTodayKey(),
+      activeTab: 'diary',
+      giFilter: 'all',
+      catFilter: 'Усі',
+      reportPeriod: '7',
+      preferredMeal: 'breakfast',
+      selectedProduct: null,
+      editingEntry: null,
+      diary: loadJSON(STORAGE_KEYS.diary, {}),
+      notes: loadJSON(STORAGE_KEYS.notes, {}),
+      customProducts: loadJSON(STORAGE_KEYS.custom, []),
+      settings: Object.assign({}, DEFAULT_SETTINGS, loadJSON(STORAGE_KEYS.settings, {}))
+    };
+    state.settings.goals = Object.assign({}, DEFAULT_SETTINGS.goals, state.settings.goals || {});
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+    function initTelegram() {
+      if (!tg) return;
+      try {
+        tg.ready();
+        tg.expand();
+        tg.onEvent('themeChanged', applyTheme);
+      } catch (e) {}
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+
+    function getTodayKey() {
+      const d = new Date();
+      return formatDateKey(d);
+    }
+
+    function formatDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDateHuman(key) {
+      const d = parseDateKey(key);
+      const today = getTodayKey();
+      const yesterday = formatDateKey(new Date(Date.now() - 86400000));
+      const base = d.toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'long' });
+      if (key === today) return `Сьогодні, ${base}`;
+      if (key === yesterday) return `Вчора, ${base}`;
+      return base;
+    }
+
+    function allProducts() {
+      return [...state.customProducts, ...BASE_PRODUCTS];
+    }
+
+    function giMeta(gi) {
+      if (gi <= 55) return { cls: 'badge-low', text: `🟢 ГІ ${gi}`, group: 'low', label: 'Низький' };
+      if (gi <= 69) return { cls: 'badge-med', text: `🟡 ГІ ${gi}`, group: 'med', label: 'Середній' };
+      return { cls: 'badge-high', text: `🔴 ГІ ${gi}`, group: 'high', label: 'Високий' };
+    }
+
+    function calcNutrition(prod, grams) {
+      const ratio = grams / 100;
+      const kcal = prod.kcal * ratio;
+      const p = prod.p * ratio;
+      const f = prod.f * ratio;
+      const c = prod.c * ratio;
+      const fib = prod.fib * ratio;
+      const xe = c / state.settings.xeGrams;
+      const gl = (prod.gi * c) / 100;
+      return { kcal, p, f, c, fib, xe, gl };
+    }
+
+    function round1(n) { return Math.round(n * 10) / 10; }
+
+    function applyTheme() {
+      let theme = state.settings.theme;
+      if (theme === 'auto') {
+        if (tg && tg.colorScheme) {
+          theme = tg.colorScheme;
+        } else {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+      if (tg && tg.setHeaderColor) {
+        try {
+          tg.setHeaderColor(theme === 'dark' ? '#192129' : '#ffffff');
+        } catch (e) {}
+      }
+      ['auto', 'light', 'dark'].forEach(t => {
+        const el = document.getElementById('theme-' + t);
+        if (el) el.classList.toggle('active', state.settings.theme === t);
+      });
+    }
+
+    function setTheme(theme) {
+      state.settings.theme = theme;
+      saveJSON(STORAGE_KEYS.settings, state.settings);
+      applyTheme();
+    }
+
+    function setXeRule(grams) {
+      state.settings.xeGrams = grams;
+      saveJSON(STORAGE_KEYS.settings, state.settings);
+      renderSettings();
+      renderDiary();
+      renderProducts();
+      renderReport();
+      showToast(`Правило оновлено: 1 ХО = ${grams} г вуглеводів`);
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (tab === 'diary') renderDiary();
+      if (tab === 'products') renderProducts();
+      if (tab === 'report') renderReport();
+      if (tab === 'settings') renderSettings();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function changeDate(delta) {
+      const d = parseDateKey(state.currentDate);
+      d.setDate(d.getDate() + delta);
+      state.currentDate = formatDateKey(d);
+      renderDiary();
+    }
+
+    function goToday() {
+      state.currentDate = getTodayKey();
+      renderDiary();
+    }
+
+    function saveDayNote(val) {
+      if (val.trim()) {
+        state.notes[state.currentDate] = val;
+      } else {
+        delete state.notes[state.currentDate];
+      }
+      saveJSON(STORAGE_KEYS.notes, state.notes);
+    }
+
+    function getDayEntries(dateKey) {
+      return state.diary[dateKey] || [];
+    }
+
+    function sumEntries(entries) {
+      return entries.reduce((acc, item) => {
+        const n = calcNutrition(item, item.grams);
+        acc.kcal += n.kcal;
+        acc.p += n.p;
+        acc.f += n.f;
+        acc.c += n.c;
+        acc.fib += n.fib;
+        acc.xe += n.xe;
+        return acc;
+      }, { kcal: 0, p: 0, f: 0, c: 0, fib: 0, xe: 0 });
+    }
+
+    function renderDiary() {
+      document.getElementById('date-label').textContent = formatDateHuman(state.currentDate);
+      document.getElementById('date-sub').textContent = state.currentDate === getTodayKey()
+        ? 'Поточний день'
+        : 'Натисни, щоб повернутися на сьогодні';
+
+      const entries = getDayEntries(state.currentDate);
+      const totals = sumEntries(entries);
+      const g = state.settings.goals;
+
+      const kcalPct = g.kcal > 0 ? Math.round((totals.kcal / g.kcal) * 100) : 0;
+      const xePct = g.xe > 0 ? Math.round((totals.xe / g.xe) * 100) : 0;
+
+      document.getElementById('sum-kcal').innerHTML = `${Math.round(totals.kcal)} <span>/ ${g.kcal} ккал</span>`;
+      document.getElementById('sum-kcal-pct').textContent = `${kcalPct}%`;
+      const barKcal = document.getElementById('bar-kcal');
+      barKcal.style.width = `${Math.min(100, kcalPct)}%`;
+      barKcal.className = 'progress-bar ' + (kcalPct > 105 ? 'over' : kcalPct > 85 ? 'warn' : 'ok');
+
+      document.getElementById('sum-xe').innerHTML = `${round1(totals.xe).toFixed(1)} <span>/ ${g.xe} ХО</span>`;
+      document.getElementById('sum-xe-rule').textContent = `1 ХО = ${state.settings.xeGrams} г`;
+      const barXe = document.getElementById('bar-xe');
+      barXe.style.width = `${Math.min(100, xePct)}%`;
+      barXe.className = 'progress-bar ' + (totals.xe > g.xe ? 'over' : xePct > 85 ? 'warn' : 'ok');
+
+      document.getElementById('sum-p').textContent = `${round1(totals.p)} г`;
+      document.getElementById('goal-p').textContent = `/ ${g.p} г`;
+      document.getElementById('sum-f').textContent = `${round1(totals.f)} г`;
+      document.getElementById('goal-f').textContent = `/ ${g.f} г`;
+      document.getElementById('sum-c').textContent = `${round1(totals.c)} г`;
+      document.getElementById('goal-c').textContent = `/ ${g.c} г`;
+      document.getElementById('sum-fib').textContent = `${round1(totals.fib)} г`;
+      document.getElementById('goal-fib').textContent = `/ ${g.fib} г`;
+
+      document.getElementById('day-note').value = state.notes[state.currentDate] || '';
+
+      const container = document.getElementById('meals-container');
+      container.innerHTML = MEALS.map(meal => {
+        const list = entries.filter(e => e.meal === meal.id);
+        const mSum = sumEntries(list);
+        const itemsHtml = list.length
+          ? `<div class="entry-list">${list.map(item => {
+              const n = calcNutrition(item, item.grams);
+              const gm = giMeta(item.gi);
+              return `
+                <div class="entry-item">
+                  <div class="entry-main" onclick="openEditEntry('${item.uid}')">
+                    <div class="entry-name">${escapeHtml(item.name)}</div>
+                    <div class="entry-sub">${item.grams} г · ${Math.round(n.kcal)} ккал · <strong>${round1(n.xe).toFixed(1)} ХО</strong> · Б ${round1(n.p)} Ж ${round1(n.f)} В ${round1(n.c)} · ${gm.text}</div>
+                  </div>
+                  <button class="icon-btn" onclick="deleteEntry('${item.uid}')" aria-label="Видалити">✕</button>
+                </div>`;
+            }).join('')}</div>`
+          : `<div class="empty-meal">Поки нічого не додано</div>`;
+
+        return `
+          <div class="card">
+            <div class="meal-header">
+              <div>
+                <div class="meal-title">${meal.icon} ${meal.label}</div>
+                <div class="meal-meta">${Math.round(mSum.kcal)} ккал · ${round1(mSum.xe).toFixed(1)} ХО · Вугл. ${round1(mSum.c)} г</div>
+              </div>
+              <button class="btn btn-soft btn-sm" onclick="quickAddMeal('${meal.id}')">+ Додати</button>
+            </div>
+            ${itemsHtml}
+          </div>`;
+      }).join('');
+    }
+
+    function quickAddMeal(mealId) {
+      state.preferredMeal = mealId;
+      switchTab('products');
+      const search = document.getElementById('search-input');
+      if (search) search.focus();
+    }
+
+    function renderCategoryPills() {
+      const cats = ['Усі'];
+      if (state.customProducts.length) cats.push('Мої продукти');
+      const seen = new Set(cats);
+      BASE_PRODUCTS.forEach(p => {
+        if (!seen.has(p.cat)) { seen.add(p.cat); cats.push(p.cat); }
+      });
+      const wrap = document.getElementById('cat-filters');
+      wrap.innerHTML = cats.map(c =>
+        `<button class="pill ${state.catFilter === c ? 'active' : ''}" data-cat="${escapeHtml(c)}" onclick="setCatFilter(this.dataset.cat)">${escapeHtml(c)}</button>`
+      ).join('');
+    }
+
+    function setGiFilter(gi) {
+      state.giFilter = gi;
+      document.querySelectorAll('#gi-filters .pill').forEach(p => p.classList.toggle('active', p.dataset.gi === gi));
+      renderProducts();
+    }
+
+    function setCatFilter(cat) {
+      state.catFilter = cat;
+      renderProducts();
+    }
+
+    function renderProducts() {
+      renderCategoryPills();
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const mealObj = MEALS.find(m => m.id === state.preferredMeal);
+      document.getElementById('target-meal-hint').textContent = mealObj ? `Додавання у: ${mealObj.icon} ${mealObj.label}` : '';
+
+      const filtered = allProducts().filter(p => {
+        if (q && !p.name.toLowerCase().includes(q) && !p.cat.toLowerCase().includes(q)) return false;
+        if (state.catFilter === 'Мої продукти' && !p.isCustom) return false;
+        if (state.catFilter !== 'Усі' && state.catFilter !== 'Мої продукти' && p.cat !== state.catFilter) return false;
+        if (state.giFilter !== 'all' && giMeta(p.gi).group !== state.giFilter) return false;
+        return true;
+      });
+
+      document.getElementById('products-count').textContent = `Знайдено: ${filtered.length} із ${allProducts().length}`;
+
+      const listEl = document.getElementById('products-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="card" style="text-align:center;padding:24px"><div class="muted" style="margin-bottom:10px">Нічого не знайдено за вашим запитом</div><button class="btn btn-primary btn-sm" onclick="openCustomModal()">+ Додати свій продукт</button></div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(p => {
+        const gm = giMeta(p.gi);
+        const xe100 = round1(p.c / state.settings.xeGrams).toFixed(1);
+        return `
+          <div class="product-card" onclick="openCalcModal('${p.id}')">
+            <div class="product-info">
+              <div class="product-title">${escapeHtml(p.name)}</div>
+              <div class="product-meta">
+                <span class="badge ${gm.cls}">${gm.text}</span>
+                <span class="badge badge-neutral">${escapeHtml(p.state)}</span>
+                <span>Б ${p.p} · Ж ${p.f} · В ${p.c} · Кл ${p.fib}</span>
+              </div>
+            </div>
+            <div class="product-right">
+              <div class="product-kcal">${p.kcal} ккал</div>
+              <div class="product-xe">${xe100} ХО / 100г</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openCalcModal(productId) {
+      const prod = allProducts().find(p => String(p.id) === String(productId));
+      if (!prod) return;
+      state.selectedProduct = prod;
+      state.editingEntry = null;
+      document.getElementById('cm-title').textContent = prod.name;
+      const gm = giMeta(prod.gi);
+      document.getElementById('cm-badges').innerHTML = `
+        <span class="badge ${gm.cls}">${gm.text} (${gm.label})</span>
+        <span class="badge badge-neutral">${escapeHtml(prod.state)}</span>
+        <span class="badge badge-neutral">на 100 г: ${prod.kcal} ккал</span>`;
+      document.getElementById('cm-grams').value = 100;
+      document.getElementById('cm-meal').value = state.preferredMeal;
+      document.getElementById('cm-save-btn').textContent = 'Додати в щоденник';
+      updateCalcPreview();
+      openModal('calc-modal');
+    }
+
+    function openEditEntry(uid) {
+      const entries = getDayEntries(state.currentDate);
+      const entry = entries.find(e => e.uid === uid);
+      if (!entry) return;
+      state.selectedProduct = entry;
+      state.editingEntry = entry;
+      document.getElementById('cm-title').textContent = entry.name;
+      const gm = giMeta(entry.gi);
+      document.getElementById('cm-badges').innerHTML = `
+        <span class="badge ${gm.cls}">${gm.text}</span>
+        <span class="badge badge-neutral">${escapeHtml(entry.state || 'готовий')}</span>`;
+      document.getElementById('cm-grams').value = entry.grams;
+      document.getElementById('cm-meal').value = entry.meal;
+      document.getElementById('cm-save-btn').textContent = 'Оновити запис';
+      updateCalcPreview();
+      openModal('calc-modal');
+    }
+
+    function setCalcGrams(g) {
+      document.getElementById('cm-grams').value = g;
+      updateCalcPreview();
+    }
+
+    function updateCalcPreview() {
+      if (!state.selectedProduct) return;
+      const grams = Math.max(0, parseFloat(document.getElementById('cm-grams').value) || 0);
+      const n = calcNutrition(state.selectedProduct, grams);
+      document.getElementById('cm-kcal').textContent = Math.round(n.kcal);
+      document.getElementById('cm-xe').textContent = `${round1(n.xe).toFixed(1)} ХО`;
+      const glVal = round1(n.gl);
+      const glEl = document.getElementById('cm-gl');
+      glEl.textContent = `${glVal.toFixed(1)}`;
+      glEl.style.color = glVal >= 20 ? 'var(--red)' : glVal >= 10 ? 'var(--amber)' : 'var(--green)';
+      document.getElementById('cm-p').textContent = `${round1(n.p)} г`;
+      document.getElementById('cm-f').textContent = `${round1(n.f)} г`;
+      document.getElementById('cm-cf').textContent = `${round1(n.c)} / ${round1(n.fib)} г`;
+    }
+
+    function confirmAddEntry() {
+      if (!state.selectedProduct) return;
+      const grams = parseFloat(document.getElementById('cm-grams').value);
+      if (!grams || grams <= 0) {
+        showToast('Вкажи коректну вагу в грамах');
+        return;
+      }
+      const meal = document.getElementById('cm-meal').value;
+      state.preferredMeal = meal;
+
+      if (!state.diary[state.currentDate]) state.diary[state.currentDate] = [];
+
+      if (state.editingEntry) {
+        state.editingEntry.grams = grams;
+        state.editingEntry.meal = meal;
+        showToast('Запис оновлено');
+      } else {
+        const p = state.selectedProduct;
+        state.diary[state.currentDate].push({
+          uid: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          id: p.id,
+          name: p.name,
+          state: p.state,
+          kcal: p.kcal,
+          p: p.p,
+          f: p.f,
+          c: p.c,
+          fib: p.fib,
+          gi: p.gi,
+          grams,
+          meal
+        });
+        showToast(`Додано: ${p.name} (${grams} г)`);
+      }
+
+      saveJSON(STORAGE_KEYS.diary, state.diary);
+      closeModal('calc-modal');
+      renderDiary();
+    }
+
+    function deleteEntry(uid) {
+      const list = state.diary[state.currentDate] || [];
+      state.diary[state.currentDate] = list.filter(e => e.uid !== uid);
+      if (!state.diary[state.currentDate].length) delete state.diary[state.currentDate];
+      saveJSON(STORAGE_KEYS.diary, state.diary);
+      renderDiary();
+      showToast('Запис видалено');
+    }
+
+    function openCustomModal() {
+      document.getElementById('cp-name').value = '';
+      document.getElementById('cp-kcal').value = '';
+      document.getElementById('cp-p').value = '';
+      document.getElementById('cp-f').value = '';
+      document.getElementById('cp-c').value = '';
+      document.getElementById('cp-fib').value = '';
+      document.getElementById('cp-gi').value = '40';
+      openModal('custom-modal');
+    }
+
+    function saveCustomProduct() {
+      const name = document.getElementById('cp-name').value.trim();
+      const kcal = parseFloat(document.getElementById('cp-kcal').value);
+      const p = parseFloat(document.getElementById('cp-p').value) || 0;
+      const f = parseFloat(document.getElementById('cp-f').value) || 0;
+      const c = parseFloat(document.getElementById('cp-c').value) || 0;
+      const fib = parseFloat(document.getElementById('cp-fib').value) || 0;
+      const gi = parseInt(document.getElementById('cp-gi').value, 10) || 0;
+      const st = document.getElementById('cp-state').value;
+
+      if (!name || isNaN(kcal)) {
+        showToast('Вкажи назву та калорійність продукту');
+        return;
+      }
+
+      const newProd = {
+        id: 'custom_' + Date.now(),
+        name,
+        cat: 'Мої продукти',
+        state: st,
+        kcal,
+        p,
+        f,
+        c,
+        fib,
+        gi,
+        isCustom: true
+      };
+      state.customProducts.unshift(newProd);
+      saveJSON(STORAGE_KEYS.custom, state.customProducts);
+      closeModal('custom-modal');
+      state.catFilter = 'Мої продукти';
+      renderProducts();
+      showToast('Свій продукт збережено');
+    }
+
+    // REPORT MODULE
+    function savePatientName(val) {
+      state.settings.patientName = val;
+      saveJSON(STORAGE_KEYS.settings, state.settings);
+      renderReport();
+    }
+
+    function setReportPeriod(period) {
+      state.reportPeriod = period;
+      document.querySelectorAll('#period-pills .pill').forEach(p => p.classList.toggle('active', p.dataset.period === period));
+      renderReport();
+    }
+
+    function getReportDates() {
+      const allKeys = Object.keys(state.diary).filter(k => (state.diary[k] || []).length > 0).sort();
+      if (state.reportPeriod === 'all') return allKeys;
+      if (state.reportPeriod === '1') return (state.diary[state.currentDate] || []).length ? [state.currentDate] : [];
+
+      const days = parseInt(state.reportPeriod, 10);
+      const end = parseDateKey(getTodayKey());
+      const start = new Date(end);
+      start.setDate(start.getDate() - (days - 1));
+      const startKey = formatDateKey(start);
+      const endKey = formatDateKey(end);
+      return allKeys.filter(k => k >= startKey && k <= endKey);
+    }
+
+    function buildReportData() {
+      const dates = getReportDates();
+      const rows = dates.map(date => {
+        const entries = getDayEntries(date);
+        const s = sumEntries(entries);
+        return { date, entries, s, note: state.notes[date] || '' };
+      });
+      const count = rows.length;
+      const avg = count ? rows.reduce((a, r) => {
+        a.kcal += r.s.kcal / count;
+        a.xe += r.s.xe / count;
+        a.p += r.s.p / count;
+        a.f += r.s.f / count;
+        a.c += r.s.c / count;
+        a.fib += r.s.fib / count;
+        return a;
+      }, { kcal: 0, xe: 0, p: 0, f: 0, c: 0, fib: 0 }) : null;
+      return { rows, avg };
+    }
+
+    function renderReport() {
+      document.getElementById('report-patient').value = state.settings.patientName || '';
+      const { rows, avg } = buildReportData();
+      const box = document.getElementById('report-preview');
+      const periodMap = { '1': 'Сьогодні', '7': 'Останні 7 днів', '14': 'Останні 14 днів', '30': 'Останні 30 днів', 'all': 'Весь період' };
+
+      if (!rows.length) {
+        box.innerHTML = `<div style="text-align:center;padding:18px 8px">
+          <div style="font-size:28px;margin-bottom:6px">📋</div>
+          <strong>Немає записів за обраний період</strong>
+          <p class="muted" style="margin:6px 0 0">Додай продукти в щоденник, і тут з'явиться готовий звіт для лікаря.</p>
+        </div>`;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="row-between" style="margin-bottom:8px">
+          <div>
+            <div style="font-weight:800;font-size:16px">Щоденник харчування</div>
+            <div class="muted">${state.settings.patientName ? 'Пацієнт: ' + escapeHtml(state.settings.patientName) + ' · ' : ''}${periodMap[state.reportPeriod]} (днів із записами: ${rows.length})</div>
+          </div>
+          <span class="badge badge-neutral">1 ХО = ${state.settings.xeGrams} г</span>
+        </div>
+
+        <div class="calc-grid" style="margin-top:10px">
+          <div class="calc-box"><div class="lbl">Сер. ккал/день</div><div class="val">${Math.round(avg.kcal)}</div></div>
+          <div class="calc-box"><div class="lbl">Сер. ХО/день</div><div class="val" style="color:var(--primary)">${round1(avg.xe).toFixed(1)}</div></div>
+          <div class="calc-box"><div class="lbl">Сер. вуглеводи</div><div class="val">${round1(avg.c)} г</div></div>
+          <div class="calc-box"><div class="lbl">Сер. білки</div><div class="val">${round1(avg.p)} г</div></div>
+          <div class="calc-box"><div class="lbl">Сер. жири</div><div class="val">${round1(avg.f)} г</div></div>
+          <div class="calc-box"><div class="lbl">Сер. клітковина</div><div class="val">${round1(avg.fib)} г</div></div>
+        </div>
+
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Ккал</th>
+              <th>ХО</th>
+              <th>Б/Ж/В (г)</th>
+              <th>Клітк.</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td><strong>${r.date}</strong>${r.note ? `<div class="muted" style="font-size:11px">${escapeHtml(r.note)}</div>` : ''}</td>
+                <td>${Math.round(r.s.kcal)}</td>
+                <td><strong>${round1(r.s.xe).toFixed(1)}</strong></td>
+                <td>${round1(r.s.p)}/${round1(r.s.f)}/${round1(r.s.c)}</td>
+                <td>${round1(r.s.fib)} г</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    function buildPlainReportText() {
+      const { rows, avg } = buildReportData();
+      if (!rows.length) return '';
+      const lines = [];
+      lines.push('ЗВІТ ЩОДЕННИКА ХАРЧУВАННЯ — ГЛЮКОБАЛАНС');
+      if (state.settings.patientName) lines.push(`Пацієнт: ${state.settings.patientName}`);
+      lines.push(`Правило: 1 ХО = ${state.settings.xeGrams} г вуглеводів | Днів у звіті: ${rows.length}`);
+      lines.push(`Середнє за день: ${Math.round(avg.kcal)} ккал | ${round1(avg.xe).toFixed(1)} ХО | Б ${round1(avg.p)} г | Ж ${round1(avg.f)} г | В ${round1(avg.c)} г | Клітковина ${round1(avg.fib)} г`);
+      lines.push('----------------------------------------');
+      rows.forEach(r => {
+        lines.push(`📅 ${r.date}: ${Math.round(r.s.kcal)} ккал, ${round1(r.s.xe).toFixed(1)} ХО (Б ${round1(r.s.p)} / Ж ${round1(r.s.f)} / В ${round1(r.s.c)} / Кл ${round1(r.s.fib)} г)`);
+        MEALS.forEach(m => {
+          const mItems = r.entries.filter(e => e.meal === m.id);
+          if (mItems.length) {
+            const txt = mItems.map(i => `${i.name} (${i.grams} г, ${round1(calcNutrition(i, i.grams).xe).toFixed(1)} ХО)`).join(', ');
+            lines.push(`  • ${m.label}: ${txt}`);
+          }
+        });
+        if (r.note) lines.push(`  📝 Нотатка: ${r.note}`);
+      });
+      lines.push('----------------------------------------');
+      lines.push('Примітка: звіт має інформаційний характер для обговорення з лікарем.');
+      return lines.join('\n');
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 300);
+    }
+
+    function downloadReportHTML() {
+      const { rows, avg } = buildReportData();
+      if (!rows.length) return showToast('Немає даних для експорту');
+      const doc = `<!DOCTYPE html><html lang="uk"><head><meta charset="UTF-8"><title>Звіт харчування ГлюкоБаланс</title>
+<style>
+body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:24px auto;padding:0 16px;font-size:14px;line-height:1.45}
+h1{font-size:20px;margin:0 0 6px} .meta{color:#555;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.box{border:1px solid #ddd;border-radius:8px;padding:10px} .box strong{font-size:18px;display:block}
+table{width:100%;border-collapse:collapse;margin-bottom:16px} th,td{border:1px solid #ddd;padding:7px;text-align:left;vertical-align:top}
+th{background:#f4f6f8} .note{font-size:12px;color:#555;border-top:1px solid #ddd;padding-top:10px;margin-top:20px}
+</style></head><body>
+<h1>Щоденник харчування для лікаря (ГлюкоБаланс)</h1>
+<div class="meta">${state.settings.patientName ? 'Пацієнт: <strong>' + escapeHtml(state.settings.patientName) + '</strong> · ' : ''}Дата формування: ${getTodayKey()} · Правило: 1 ХО = ${state.settings.xeGrams} г вуглеводів</div>
+<div class="grid">
+<div class="box">Середнє ккал/день<strong>${Math.round(avg.kcal)} ккал</strong></div>
+<div class="box">Середнє ХО/день<strong>${round1(avg.xe).toFixed(1)} ХО</strong></div>
+<div class="box">Середнє Б / Ж / В / Клітк.<strong>${round1(avg.p)} / ${round1(avg.f)} / ${round1(avg.c)} / ${round1(avg.fib)} г</strong></div>
+</div>
+<table><thead><tr><th>Дата</th><th>Підсумок дня</th><th>Прийоми їжі</th></tr></thead><tbody>
+${rows.map(r => `<tr>
+<td><strong>${r.date}</strong>${r.note ? '<br><small>Нотатка: ' + escapeHtml(r.note) + '</small>' : ''}</td>
+<td>${Math.round(r.s.kcal)} ккал<br><strong>${round1(r.s.xe).toFixed(1)} ХО</strong><br>Б ${round1(r.s.p)} · Ж ${round1(r.s.f)} · В ${round1(r.s.c)} · Кл ${round1(r.s.fib)} г</td>
+<td>${MEALS.map(m => {
+  const items = r.entries.filter(e => e.meal === m.id);
+  if (!items.length) return '';
+  return `<div><strong>${m.label}:</strong> ${items.map(i => `${escapeHtml(i.name)} (${i.grams} г, ${round1(calcNutrition(i, i.grams).xe).toFixed(1)} ХО)`).join(', ')}</div>`;
+}).join('')}</td>
+</tr>`).join('')}
+</tbody></table>
+<div class="note">Медичний дисклеймер: звіт сформовано користувачем у додатку «ГлюкоБаланс» для самоконтролю. Не замінює консультацію лікаря та не є призначенням дози інсуліну.</div>
+</body></html>`;
+      downloadFile(`glukobalans-zvit-${getTodayKey()}.html`, doc, 'text/html;charset=utf-8');
+      showToast('HTML-звіт збережено (можна відкрити і друкувати в PDF)');
+    }
+
+    function downloadReportCSV() {
+      const { rows } = buildReportData();
+      if (!rows.length) return showToast('Немає даних для експорту');
+      const header = ['Дата', 'Прийом їжі', 'Продукт', 'Стан', 'Вага (г)', 'Ккал', 'Білки (г)', 'Жири (г)', 'Вуглеводи (г)', 'Клітковина (г)', 'ХО', 'ГІ', 'ГН', 'Нотатка дня'];
+      const lines = [header.join(';')];
+      const mealLabelMap = Object.fromEntries(MEALS.map(m => [m.id, m.label]));
+      rows.forEach(r => {
+        r.entries.forEach(e => {
+          const n = calcNutrition(e, e.grams);
+          const cols = [
+            r.date,
+            mealLabelMap[e.meal] || e.meal,
+            `"${(e.name || '').replace(/"/g, '""')}"`,
+            e.state || '',
+            e.grams,
+            Math.round(n.kcal),
+            round1(n.p),
+            round1(n.f),
+            round1(n.c),
+            round1(n.fib),
+            round1(n.xe),
+            e.gi,
+            round1(n.gl),
+            `"${(r.note || '').replace(/"/g, '""')}"`
+          ];
+          lines.push(cols.join(';'));
+        });
+      });
+      downloadFile(`glukobalans-zvit-${getTodayKey()}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+      showToast('Таблицю Excel (CSV) завантажено');
+    }
+
+    async function copyReportText() {
+      const text = buildPlainReportText();
+      if (!text) return showToast('Немає даних для копіювання');
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Текст звіту скопійовано');
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Текст звіту скопійовано');
+      }
+    }
+
+    async function shareReport() {
+      const text = buildPlainReportText();
+      if (!text) return showToast('Немає даних для відправки');
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'Звіт харчування — ГлюкоБаланс', text });
+          return;
+        } catch (e) {}
+      }
+      await copyReportText();
+    }
+
+    // SETTINGS
+    function renderSettings() {
+      document.getElementById('xe-10').classList.toggle('active', state.settings.xeGrams === 10);
+      document.getElementById('xe-12').classList.toggle('active', state.settings.xeGrams === 12);
+      const g = state.settings.goals;
+      document.getElementById('set-kcal').value = g.kcal;
+      document.getElementById('set-xe').value = g.xe;
+      document.getElementById('set-p').value = g.p;
+      document.getElementById('set-f').value = g.f;
+      document.getElementById('set-c').value = g.c;
+      document.getElementById('set-fib').value = g.fib;
+      applyTheme();
+    }
+
+    function saveGoals() {
+      state.settings.goals = {
+        kcal: Math.max(500, Number(document.getElementById('set-kcal').value) || 2000),
+        xe: Math.max(1, Number(document.getElementById('set-xe').value) || 15),
+        p: Math.max(10, Number(document.getElementById('set-p').value) || 100),
+        f: Math.max(10, Number(document.getElementById('set-f').value) || 70),
+        c: Math.max(10, Number(document.getElementById('set-c').value) || 180),
+        fib: Math.max(5, Number(document.getElementById('set-fib').value) || 30)
+      };
+      saveJSON(STORAGE_KEYS.settings, state.settings);
+      renderDiary();
+      showToast('Денні цілі збережено');
+    }
+
+    function clearAllDiary() {
+      if (!confirm('Точно видалити всі записи щоденника? Власні продукти та налаштування залишаться.')) return;
+      state.diary = {};
+      state.notes = {};
+      saveJSON(STORAGE_KEYS.diary, state.diary);
+      saveJSON(STORAGE_KEYS.notes, state.notes);
+      renderDiary();
+      renderReport();
+      showToast('Щоденник очищено');
+    }
+
+    // MODALS & UTILS
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function backdropClose(e, id) { if (e.target.id === id) closeModal(id); }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    // INIT
+    initTelegram();
+    applyTheme();
+    renderDiary();
+    renderProducts();
+    renderSettings();
+  </script>
+</body>
+</html>
