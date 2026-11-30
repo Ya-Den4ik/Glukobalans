@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>ГлюкоБаланс — Щоденник харчування, БЖВ та ХО</title>
+  <title>ГлюкоБаланс — Щоденник харчування, цукру, БЖВ та ХО</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -21,6 +21,8 @@
       --amber-soft: rgba(217, 119, 6, 0.15);
       --red: #dc2626;
       --red-soft: rgba(220, 38, 38, 0.14);
+      --blue-low: #0284c7;
+      --blue-low-soft: rgba(2, 132, 199, 0.15);
       --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
       --radius: 16px;
       --nav-h: 66px;
@@ -41,6 +43,8 @@
       --amber-soft: rgba(245, 158, 11, 0.18);
       --red: #f87171;
       --red-soft: rgba(248, 113, 113, 0.16);
+      --blue-low: #38bdf8;
+      --blue-low-soft: rgba(56, 189, 248, 0.18);
       --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
     }
 
@@ -262,6 +266,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       margin-bottom: 8px;
     }
 
@@ -313,6 +318,83 @@
       font-size: 12px;
       color: var(--text-muted);
       margin-top: 2px;
+    }
+
+    /* Glucose specific styles */
+    .glucose-val-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 3px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 15px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .glucose-val-pill small {
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .g-ok { background: var(--green-soft); color: var(--green); }
+    .g-low { background: var(--blue-low-soft); color: var(--blue-low); }
+    .g-warn { background: var(--amber-soft); color: var(--amber); }
+    .g-high { background: var(--red-soft); color: var(--red); }
+
+    .glucose-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .photo-drop {
+      border: 1.5px dashed var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      background: var(--surface-2);
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .photo-preview-wrap {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 8px;
+      max-width: 100%;
+    }
+
+    .photo-preview-img {
+      max-width: 100%;
+      max-height: 190px;
+      border-radius: 12px;
+      display: block;
+      border: 1px solid var(--border);
+    }
+
+    .ocr-status {
+      font-size: 12.5px;
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text-muted);
+      text-align: left;
+    }
+
+    .ocr-status.ok { background: var(--green-soft); color: var(--green); }
+    .ocr-status.warn { background: var(--amber-soft); color: var(--amber); }
+
+    .glucose-live-hint {
+      font-size: 12px;
+      margin-top: 5px;
+      font-weight: 600;
     }
 
     .icon-btn {
@@ -480,7 +562,7 @@
       position: fixed;
       inset: 0;
       z-index: 50;
-      background: rgba(10, 15, 25, 0.55);
+      background: rgba(10, 15, 25, 0.58);
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -489,15 +571,38 @@
 
     .modal-backdrop.open { display: flex; }
 
+    .modal-backdrop.center {
+      align-items: center;
+      padding: 16px;
+    }
+
     .modal-sheet {
       width: 100%;
       max-width: 640px;
-      max-height: 90vh;
+      max-height: 92vh;
       overflow-y: auto;
       background: var(--surface);
       border-radius: 22px 22px 0 0;
       padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
       box-shadow: 0 -6px 30px rgba(0,0,0,0.25);
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+
+    .modal-dialog img {
+      max-width: 100%;
+      max-height: 68vh;
+      border-radius: 12px;
+      display: block;
+      margin: 0 auto 10px;
     }
 
     .modal-head {
@@ -596,6 +701,7 @@
       padding: 7px 5px;
       border-bottom: 1px solid var(--border);
       text-align: left;
+      vertical-align: top;
     }
 
     .report-table th {
@@ -723,12 +829,27 @@
         </div>
       </div>
 
+      <!-- BLOOD SUGAR CARD -->
+      <div class="card" id="glucose-card">
+        <div class="meal-header">
+          <div>
+            <div class="meal-title">🩸 Виміри цукру</div>
+            <div class="meal-meta" id="glucose-summary">Поки немає вимірів за цей день</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-surface btn-sm" onclick="openGlucoseModal(null, true)">📷 Фото</button>
+            <button class="btn btn-soft btn-sm" onclick="openGlucoseModal()">+ Замір</button>
+          </div>
+        </div>
+        <div id="glucose-list"></div>
+      </div>
+
       <div id="meals-container"></div>
 
       <div class="card">
         <div class="field" style="margin-bottom:0">
-          <label for="day-note">📝 Нотатка за день (цукор, самопочуття, активність)</label>
-          <input id="day-note" class="input" type="text" placeholder="Наприклад: натще 5.8, після обіду 7.1, ходьба 40 хв" oninput="saveDayNote(this.value)" />
+          <label for="day-note">📝 Нотатка за день (самопочуття, ліки, активність)</label>
+          <input id="day-note" class="input" type="text" placeholder="Наприклад: ходьба 40 хв, самопочуття добре" oninput="saveDayNote(this.value)" />
         </div>
       </div>
     </section>
@@ -771,8 +892,8 @@
         <div class="field">
           <label>Період звіту</label>
           <div class="pills-row" id="period-pills" style="margin-bottom:0">
-            <button class="pill active" data-period="1" onclick="setReportPeriod('1')">Сьогодні</button>
-            <button class="pill" data-period="7" onclick="setReportPeriod('7')">7 днів</button>
+            <button class="pill" data-period="1" onclick="setReportPeriod('1')">Сьогодні</button>
+            <button class="pill active" data-period="7" onclick="setReportPeriod('7')">7 днів</button>
             <button class="pill" data-period="14" onclick="setReportPeriod('14')">14 днів</button>
             <button class="pill" data-period="30" onclick="setReportPeriod('30')">30 днів</button>
             <button class="pill" data-period="all" onclick="setReportPeriod('all')">Весь період</button>
@@ -791,7 +912,7 @@
       <div class="card" id="report-preview"></div>
 
       <div class="disclaimer">
-        ⚠️ <strong>Медичний дисклеймер:</strong> дані в додатку мають інформаційний характер і призначені для самоконтролю раціону. Вони не є медичною рекомендацією та не замінюють консультацію ендокринолога чи підбір дози інсуліну.
+        ⚠️ <strong>Медичний дисклеймер:</strong> дані в додатку мають інформаційний характер і призначені для самоконтролю раціону та глюкози. Вони не є медичною рекомендацією та не замінюють консультацію ендокринолога чи підбір дози інсуліну.
       </div>
     </section>
 
@@ -818,7 +939,22 @@
       </div>
 
       <div class="card">
-        <h2 class="section-title">🎯 Денні цілі</h2>
+        <h2 class="section-title">🩸 Цільовий діапазон цукру (ммоль/л)</h2>
+        <p class="muted" style="margin-top:0;margin-bottom:10px">Вкажи межі, рекомендовані твоїм лікарем — додаток підсвічуватиме виміри кольором.</p>
+        <div class="form-grid">
+          <div class="field" style="margin-bottom:0">
+            <label for="set-gmin">Нижня межа (ммоль/л)</label>
+            <input id="set-gmin" class="input" type="number" step="0.1" min="2.0" max="7.0" onchange="saveGlucoseRange()" />
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="set-gmax">Верхня межа (ммоль/л)</label>
+            <input id="set-gmax" class="input" type="number" step="0.1" min="5.0" max="16.0" onchange="saveGlucoseRange()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">🎯 Денні цілі харчування</h2>
         <div class="form-grid">
           <div class="field">
             <label for="set-kcal">Калорії (ккал)</label>
@@ -848,16 +984,16 @@
       </div>
 
       <div class="card">
-        <h2 class="section-title">💾 Дані та резервна копія</h2>
-        <p class="muted" style="margin-top:0">Усі записи зберігаються локально на твоєму пристрої.</p>
+        <h2 class="section-title">💾 Дані та пам'ять</h2>
+        <p class="muted" style="margin-top:0">Усі записи та фото глюкометра зберігаються локально лише на твоєму телефоні.</p>
         <div class="export-grid">
-          <button class="btn btn-surface" onclick="switchTab('report')">🩺 Звіт для лікаря</button>
+          <button class="btn btn-surface" onclick="clearOnlyPhotos()">🧹 Очистити фото</button>
           <button class="btn btn-danger" onclick="clearAllDiary()">🗑️ Очистити щоденник</button>
         </div>
       </div>
 
       <div class="disclaimer">
-        ⚠️ <strong>Важливо:</strong> «ГлюкоБаланс» є довідковим інструментом для підрахунку калорій, БЖВ, ХО та ГІ. Програма не ставить діагнозів і не розраховує дозу інсуліну — усі рішення щодо терапії узгоджуй із лікарем.
+        ⚠️ <strong>Важливо:</strong> «ГлюкоБаланс» є довідковим інструментом для підрахунку калорій, БЖВ, ХО, ГІ та ведення щоденника цукру. Програма не ставить діагнозів і не розраховує дозу інсуліну — усі рішення щодо терапії узгоджуй із лікарем.
       </div>
     </section>
   </main>
@@ -881,6 +1017,81 @@
       <span>Налаштування</span>
     </button>
   </nav>
+
+  <!-- GLUCOSE MODAL -->
+  <div class="modal-backdrop" id="glucose-modal" onclick="backdropClose(event, 'glucose-modal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="modal-title" id="gm-title">🩸 Вимір цукру</div>
+        <button class="icon-btn" onclick="closeModal('glucose-modal')">✕</button>
+      </div>
+
+      <!-- Photo upload & auto-recognition block -->
+      <div class="photo-drop">
+        <input id="gm-camera-input" type="file" accept="image/*" capture="environment" style="display:none" onchange="handleGlucosePhoto(this)" />
+        <input id="gm-gallery-input" type="file" accept="image/*" style="display:none" onchange="handleGlucosePhoto(this)" />
+
+        <div id="gm-photo-empty">
+          <div class="muted" style="margin-bottom:8px">📷 Прикріпи фото глюкометра — додаток збереже знімок і спробує зчитати цифру</div>
+          <div style="display:flex;gap:8px;justify-content:center">
+            <button type="button" class="btn btn-soft btn-sm" onclick="document.getElementById('gm-camera-input').click()">📸 Зробити фото</button>
+            <button type="button" class="btn btn-surface btn-sm" onclick="document.getElementById('gm-gallery-input').click()">🖼️ З галереї</button>
+          </div>
+        </div>
+
+        <div id="gm-photo-filled" style="display:none">
+          <div class="photo-preview-wrap">
+            <img id="gm-photo-preview" class="photo-preview-img" alt="Фото глюкометра" />
+          </div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+            <button type="button" class="btn btn-soft btn-sm" id="gm-ocr-btn" onclick="runGlucoseOCR()">🔍 Зчитати цифру</button>
+            <button type="button" class="btn btn-surface btn-sm" onclick="document.getElementById('gm-gallery-input').click()">🔄 Інше фото</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeGlucosePhoto()">✕ Прибрати</button>
+          </div>
+          <div id="gm-ocr-status" class="ocr-status" style="display:none"></div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="gm-value">Цукор (ммоль/л)</label>
+          <input id="gm-value" class="input" type="number" inputmode="decimal" step="0.1" min="0.5" max="40" placeholder="5.6" style="font-size:20px;font-weight:800" oninput="updateGlucoseHint()" />
+          <div id="gm-value-hint" class="glucose-live-hint"></div>
+        </div>
+        <div class="field">
+          <label for="gm-time">Час виміру</label>
+          <input id="gm-time" class="input" type="time" style="font-size:17px;font-weight:700" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="gm-context">Коли зроблено вимір</label>
+        <select id="gm-context" class="select">
+          <option value="fasting">🌅 Натще</option>
+          <option value="before_meal">🍽️ До їжі</option>
+          <option value="after_meal">⏱️ Після їжі (2 год)</option>
+          <option value="bedtime">🌙 Перед сном</option>
+          <option value="other">📍 Інше</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="gm-note">Коментар (необов'язково)</label>
+        <input id="gm-note" class="input" type="text" placeholder="Наприклад: після гречки, перед прогулянкою" />
+      </div>
+
+      <button class="btn btn-primary btn-block" id="gm-save-btn" onclick="saveGlucoseEntry()">Зберегти вимір</button>
+    </div>
+  </div>
+
+  <!-- PHOTO LIGHTBOX MODAL -->
+  <div class="modal-backdrop center" id="photo-modal" onclick="backdropClose(event, 'photo-modal')">
+    <div class="modal-dialog">
+      <img id="pm-img" alt="Фото виміру цукру" />
+      <div id="pm-caption" class="muted" style="margin-bottom:10px;font-weight:600"></div>
+      <button class="btn btn-surface btn-block" onclick="closeModal('photo-modal')">Закрити</button>
+    </div>
+  </div>
 
   <!-- PORTION CALCULATOR MODAL -->
   <div class="modal-backdrop" id="calc-modal" onclick="backdropClose(event, 'calc-modal')">
@@ -994,8 +1205,25 @@
       { id: 'snack', label: 'Перекус', icon: '🍎' }
     ];
 
+    const GLUCOSE_CONTEXTS = {
+      fasting: '🌅 Натще',
+      before_meal: '🍽️ До їжі',
+      after_meal: '⏱️ Після їжі',
+      bedtime: '🌙 Перед сном',
+      other: '📍 Інше'
+    };
+
+    const GLUCOSE_CONTEXT_PLAIN = {
+      fasting: 'Натще',
+      before_meal: 'До їжі',
+      after_meal: 'Після їжі (2 год)',
+      bedtime: 'Перед сном',
+      other: 'Інше'
+    };
+
     const STORAGE_KEYS = {
       diary: 'gb_diary_v2',
+      glucose: 'gb_glucose_v2',
       notes: 'gb_notes_v2',
       custom: 'gb_custom_products_v2',
       settings: 'gb_settings_v2'
@@ -1005,6 +1233,8 @@
       xeGrams: 12,
       theme: 'auto',
       patientName: '',
+      glucoseMin: 3.9,
+      glucoseMax: 7.8,
       goals: { kcal: 2000, xe: 15, p: 100, f: 70, c: 180, fib: 30 }
     };
 
@@ -1017,7 +1247,12 @@
       preferredMeal: 'breakfast',
       selectedProduct: null,
       editingEntry: null,
+      editingGlucose: null,
+      draftGlucosePhoto: null,
+      draftOcrCanvasData: null,
+      ocrRunning: false,
       diary: loadJSON(STORAGE_KEYS.diary, {}),
+      glucose: loadJSON(STORAGE_KEYS.glucose, {}),
       notes: loadJSON(STORAGE_KEYS.notes, {}),
       customProducts: loadJSON(STORAGE_KEYS.custom, []),
       settings: Object.assign({}, DEFAULT_SETTINGS, loadJSON(STORAGE_KEYS.settings, {}))
@@ -1045,12 +1280,22 @@
     }
 
     function saveJSON(key, value) {
-      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (e) {
+        showToast('Недостатньо пам\'яті в браузері — спробуй очистити старі фото в Налаштуваннях');
+        return false;
+      }
     }
 
     function getTodayKey() {
+      return formatDateKey(new Date());
+    }
+
+    function getCurrentTimeStr() {
       const d = new Date();
-      return formatDateKey(d);
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     }
 
     function formatDateKey(d) {
@@ -1083,6 +1328,15 @@
       if (gi <= 55) return { cls: 'badge-low', text: `🟢 ГІ ${gi}`, group: 'low', label: 'Низький' };
       if (gi <= 69) return { cls: 'badge-med', text: `🟡 ГІ ${gi}`, group: 'med', label: 'Середній' };
       return { cls: 'badge-high', text: `🔴 ГІ ${gi}`, group: 'high', label: 'Високий' };
+    }
+
+    function glucoseMeta(val) {
+      const gmin = Number(state.settings.glucoseMin) || 3.9;
+      const gmax = Number(state.settings.glucoseMax) || 7.8;
+      if (val < gmin) return { cls: 'g-low', color: 'var(--blue-low)', label: `Нижче норми (<${gmin})` };
+      if (val <= gmax) return { cls: 'g-ok', color: 'var(--green)', label: `У цільовому діапазоні (${gmin}–${gmax})` };
+      if (val <= Math.max(gmax + 2.5, 10.5)) return { cls: 'g-warn', color: 'var(--amber)', label: `Вище цілі (>${gmax})` };
+      return { cls: 'g-high', color: 'var(--red)', label: 'Високий рівень' };
     }
 
     function calcNutrition(prod, grams) {
@@ -1173,6 +1427,11 @@
       return state.diary[dateKey] || [];
     }
 
+    function getDayGlucose(dateKey) {
+      const arr = state.glucose[dateKey] || [];
+      return [...arr].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+    }
+
     function sumEntries(entries) {
       return entries.reduce((acc, item) => {
         const n = calcNutrition(item, item.grams);
@@ -1184,6 +1443,46 @@
         acc.xe += n.xe;
         return acc;
       }, { kcal: 0, p: 0, f: 0, c: 0, fib: 0, xe: 0 });
+    }
+
+    function renderGlucoseCard() {
+      const list = getDayGlucose(state.currentDate);
+      const summaryEl = document.getElementById('glucose-summary');
+      const listEl = document.getElementById('glucose-list');
+
+      if (!list.length) {
+        summaryEl.textContent = 'Поки немає вимірів за цей день';
+        listEl.innerHTML = `<div class="empty-meal">Додай замір вручну або завантаж фото глюкометра</div>`;
+        return;
+      }
+
+      const vals = list.map(x => Number(x.value));
+      const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const min = Math.min(...vals);
+      const max = Math.max(...vals);
+      summaryEl.textContent = list.length === 1
+        ? `1 замір · ${round1(avg).toFixed(1)} ммоль/л`
+        : `Замірів: ${list.length} · Сер. ${round1(avg).toFixed(1)} · (${round1(min).toFixed(1)}–${round1(max).toFixed(1)} ммоль/л)`;
+
+      listEl.innerHTML = `<div class="entry-list">${list.map(item => {
+        const gm = glucoseMeta(Number(item.value));
+        const ctxLabel = GLUCOSE_CONTEXTS[item.context] || '📍 Інше';
+        const thumbHtml = item.photo
+          ? `<img src="${item.photo}" class="glucose-thumb" alt="Фото" onclick="openPhotoLightbox('${item.uid}')" />`
+          : '';
+        return `
+          <div class="entry-item">
+            <div class="glucose-val-pill ${gm.cls}" onclick="openGlucoseModal('${item.uid}')">
+              ${Number(item.value).toFixed(1)} <small>ммоль/л</small>
+            </div>
+            <div class="entry-main" onclick="openGlucoseModal('${item.uid}')">
+              <div class="entry-name">${escapeHtml(item.time || '--:--')} · ${ctxLabel}</div>
+              ${item.note ? `<div class="entry-sub">${escapeHtml(item.note)}</div>` : `<div class="entry-sub">${gm.label}</div>`}
+            </div>
+            ${thumbHtml}
+            <button class="icon-btn" onclick="deleteGlucoseEntry('${item.uid}')" aria-label="Видалити">✕</button>
+          </div>`;
+      }).join('')}</div>`;
     }
 
     function renderDiary() {
@@ -1220,6 +1519,8 @@
       document.getElementById('sum-fib').textContent = `${round1(totals.fib)} г`;
       document.getElementById('goal-fib').textContent = `/ ${g.fib} г`;
 
+      renderGlucoseCard();
+
       document.getElementById('day-note').value = state.notes[state.currentDate] || '';
 
       const container = document.getElementById('meals-container');
@@ -1255,6 +1556,286 @@
       }).join('');
     }
 
+    // GLUCOSE MODAL & PHOTO + OCR
+    function openGlucoseModal(uid = null, promptPhoto = false) {
+      state.editingGlucose = null;
+      state.draftGlucosePhoto = null;
+      state.draftOcrCanvasData = null;
+
+      document.getElementById('gm-camera-input').value = '';
+      document.getElementById('gm-gallery-input').value = '';
+      setOcrStatus('', '');
+
+      if (uid) {
+        const list = state.glucose[state.currentDate] || [];
+        const entry = list.find(e => e.uid === uid);
+        if (!entry) return;
+        state.editingGlucose = entry;
+        state.draftGlucosePhoto = entry.photo || null;
+        document.getElementById('gm-title').textContent = '✏️ Редагувати вимір цукру';
+        document.getElementById('gm-value').value = entry.value;
+        document.getElementById('gm-time').value = entry.time || getCurrentTimeStr();
+        document.getElementById('gm-context').value = entry.context || 'fasting';
+        document.getElementById('gm-note').value = entry.note || '';
+        document.getElementById('gm-save-btn').textContent = 'Оновити вимір';
+      } else {
+        document.getElementById('gm-title').textContent = '🩸 Новий вимір цукру';
+        document.getElementById('gm-value').value = '';
+        document.getElementById('gm-time').value = getCurrentTimeStr();
+        const hour = new Date().getHours();
+        document.getElementById('gm-context').value = hour < 10 ? 'fasting' : hour >= 21 ? 'bedtime' : 'after_meal';
+        document.getElementById('gm-note').value = '';
+        document.getElementById('gm-save-btn').textContent = 'Зберегти вимір';
+      }
+
+      refreshGlucosePhotoUI();
+      updateGlucoseHint();
+      openModal('glucose-modal');
+
+      if (promptPhoto && !uid) {
+        setTimeout(() => {
+          const input = document.getElementById('gm-gallery-input');
+          if (input) input.click();
+        }, 120);
+      }
+    }
+
+    function refreshGlucosePhotoUI() {
+      const hasPhoto = Boolean(state.draftGlucosePhoto);
+      document.getElementById('gm-photo-empty').style.display = hasPhoto ? 'none' : 'block';
+      document.getElementById('gm-photo-filled').style.display = hasPhoto ? 'block' : 'none';
+      if (hasPhoto) {
+        document.getElementById('gm-photo-preview').src = state.draftGlucosePhoto;
+      }
+    }
+
+    function setOcrStatus(text, type) {
+      const el = document.getElementById('gm-ocr-status');
+      if (!text) {
+        el.style.display = 'none';
+        el.textContent = '';
+        el.className = 'ocr-status';
+        return;
+      }
+      el.style.display = 'block';
+      el.textContent = text;
+      el.className = 'ocr-status' + (type ? ' ' + type : '');
+    }
+
+    function updateGlucoseHint() {
+      const raw = parseFloat(document.getElementById('gm-value').value);
+      const hint = document.getElementById('gm-value-hint');
+      if (isNaN(raw) || raw <= 0) {
+        hint.textContent = '';
+        return;
+      }
+      const gm = glucoseMeta(raw);
+      hint.textContent = gm.label;
+      hint.style.color = gm.color;
+    }
+
+    function handleGlucosePhoto(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          // 1) Compressed thumbnail for localStorage (max 520px)
+          const maxDim = 520;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const c1 = document.createElement('canvas');
+          c1.width = w;
+          c1.height = h;
+          const ctx1 = c1.getContext('2d');
+          ctx1.drawImage(img, 0, 0, w, h);
+          state.draftGlucosePhoto = c1.toDataURL('image/jpeg', 0.68);
+
+          // 2) Grayscale + contrast-enhanced image for OCR
+          const ocrMax = 900;
+          let ow = img.width, oh = img.height;
+          if (ow > ocrMax || oh > ocrMax) {
+            if (ow >= oh) { oh = Math.round(oh * ocrMax / ow); ow = ocrMax; }
+            else { ow = Math.round(ow * ocrMax / oh); oh = ocrMax; }
+          }
+          const c2 = document.createElement('canvas');
+          c2.width = ow;
+          c2.height = oh;
+          const ctx2 = c2.getContext('2d');
+          ctx2.drawImage(img, 0, 0, ow, oh);
+          try {
+            const imgData = ctx2.getImageData(0, 0, ow, oh);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              const boosted = Math.max(0, Math.min(255, (gray - 128) * 1.45 + 128));
+              d[i] = d[i + 1] = d[i + 2] = boosted;
+            }
+            ctx2.putImageData(imgData, 0, 0);
+            state.draftOcrCanvasData = c2.toDataURL('image/png');
+          } catch (e) {
+            state.draftOcrCanvasData = state.draftGlucosePhoto;
+          }
+
+          refreshGlucosePhotoUI();
+          runGlucoseOCR();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeGlucosePhoto() {
+      state.draftGlucosePhoto = null;
+      state.draftOcrCanvasData = null;
+      document.getElementById('gm-camera-input').value = '';
+      document.getElementById('gm-gallery-input').value = '';
+      setOcrStatus('', '');
+      refreshGlucosePhotoUI();
+    }
+
+    let tesseractLoadPromise = null;
+    function ensureTesseractLoaded() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (tesseractLoadPromise) return tesseractLoadPromise;
+      tesseractLoadPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('OCR unavailable'));
+        s.onerror = () => reject(new Error('Network error'));
+        document.head.appendChild(s);
+      });
+      return tesseractLoadPromise;
+    }
+
+    function extractGlucoseFromText(rawText) {
+      if (!rawText) return null;
+      const cleaned = rawText.replace(/,/g, '.').replace(/[Oo]/g, '0');
+      // 1. Explicit decimal like 5.8 or 12.4
+      const decMatches = cleaned.match(/\b(\d{1,2}\.\d)\b/g);
+      if (decMatches) {
+        for (const m of decMatches) {
+          const v = parseFloat(m);
+          if (v >= 1.5 && v <= 33.3) return { value: v, guessedDecimal: false };
+        }
+      }
+      // 2. Two-three digits where decimal dot on LCD might be missed (e.g. 58 -> 5.8, 114 -> 11.4)
+      const intMatches = cleaned.match(/\b(\d{2,3})\b/g);
+      if (intMatches) {
+        for (const m of intMatches) {
+          const n = parseInt(m, 10);
+          if (n >= 22 && n <= 290) {
+            return { value: round1(n / 10), guessedDecimal: true };
+          }
+        }
+      }
+      return null;
+    }
+
+    async function runGlucoseOCR() {
+      if (state.ocrRunning) return;
+      const imgSource = state.draftOcrCanvasData || state.draftGlucosePhoto;
+      if (!imgSource) return;
+
+      state.ocrRunning = true;
+      const btn = document.getElementById('gm-ocr-btn');
+      if (btn) btn.disabled = true;
+      setOcrStatus('⏳ Зчитую цифри з фото (перший запуск може тривати 5–10 сек)...', '');
+
+      try {
+        const Tesseract = await ensureTesseractLoaded();
+        const result = await Tesseract.recognize(imgSource, 'eng', {
+          tessedit_char_whitelist: '0123456789.,'
+        });
+        const text = (result && result.data && result.data.text) ? result.data.text : '';
+        const parsed = extractGlucoseFromText(text);
+        if (parsed) {
+          const valInput = document.getElementById('gm-value');
+          if (!valInput.value || !state.editingGlucose) {
+            valInput.value = parsed.value.toFixed(1);
+            updateGlucoseHint();
+          }
+          setOcrStatus(
+            parsed.guessedDecimal
+              ? `✅ Схоже на ${parsed.value.toFixed(1)} ммоль/л — обов'язково перевір цифру перед збереженням.`
+              : `✅ Зчитано: ${parsed.value.toFixed(1)} ммоль/л — перевір, чи збігається з екраном.`,
+            'ok'
+          );
+        } else {
+          setOcrStatus('ℹ️ Екран глюкометра не вдалося точно розпізнати — введи цифру вручну, фото вже прикріплено.', 'warn');
+        }
+      } catch (e) {
+        setOcrStatus('ℹ️ Автозчитування недоступне (слабкий інтернет) — введи цифру вручну, фото збережеться.', 'warn');
+      } finally {
+        state.ocrRunning = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function saveGlucoseEntry() {
+      const valRaw = parseFloat(document.getElementById('gm-value').value);
+      if (isNaN(valRaw) || valRaw < 0.5 || valRaw > 40) {
+        showToast('Вкажи коректний рівень цукру (наприклад, 5.6)');
+        return;
+      }
+      const value = round1(valRaw);
+      const time = document.getElementById('gm-time').value || getCurrentTimeStr();
+      const context = document.getElementById('gm-context').value || 'other';
+      const note = document.getElementById('gm-note').value.trim();
+
+      if (!state.glucose[state.currentDate]) state.glucose[state.currentDate] = [];
+
+      if (state.editingGlucose) {
+        state.editingGlucose.value = value;
+        state.editingGlucose.time = time;
+        state.editingGlucose.context = context;
+        state.editingGlucose.note = note;
+        state.editingGlucose.photo = state.draftGlucosePhoto || null;
+        if (saveJSON(STORAGE_KEYS.glucose, state.glucose)) {
+          showToast('Вимір цукру оновлено');
+        }
+      } else {
+        state.glucose[state.currentDate].push({
+          uid: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          value,
+          time,
+          context,
+          note,
+          photo: state.draftGlucosePhoto || null
+        });
+        if (saveJSON(STORAGE_KEYS.glucose, state.glucose)) {
+          showToast(`Записано: ${value.toFixed(1)} ммоль/л`);
+        }
+      }
+
+      closeModal('glucose-modal');
+      renderDiary();
+    }
+
+    function deleteGlucoseEntry(uid) {
+      const list = state.glucose[state.currentDate] || [];
+      state.glucose[state.currentDate] = list.filter(e => e.uid !== uid);
+      if (!state.glucose[state.currentDate].length) delete state.glucose[state.currentDate];
+      saveJSON(STORAGE_KEYS.glucose, state.glucose);
+      renderDiary();
+      showToast('Вимір видалено');
+    }
+
+    function openPhotoLightbox(uid) {
+      const list = state.glucose[state.currentDate] || [];
+      const item = list.find(e => e.uid === uid);
+      if (!item || !item.photo) return;
+      document.getElementById('pm-img').src = item.photo;
+      const ctx = GLUCOSE_CONTEXT_PLAIN[item.context] || 'Вимір';
+      document.getElementById('pm-caption').textContent = `${state.currentDate} · ${item.time} · ${Number(item.value).toFixed(1)} ммоль/л (${ctx})`;
+      openModal('photo-modal');
+    }
+
+    // MEALS & PRODUCTS
     function quickAddMeal(mealId) {
       state.preferredMeal = mealId;
       switchTab('products');
@@ -1481,7 +2062,7 @@
       showToast('Свій продукт збережено');
     }
 
-    // REPORT MODULE
+    // REPORT MODULE (FOOD + GLUCOSE)
     function savePatientName(val) {
       state.settings.patientName = val;
       saveJSON(STORAGE_KEYS.settings, state.settings);
@@ -1495,9 +2076,13 @@
     }
 
     function getReportDates() {
-      const allKeys = Object.keys(state.diary).filter(k => (state.diary[k] || []).length > 0).sort();
+      const dateSet = new Set();
+      Object.keys(state.diary).forEach(k => { if ((state.diary[k] || []).length > 0) dateSet.add(k); });
+      Object.keys(state.glucose).forEach(k => { if ((state.glucose[k] || []).length > 0) dateSet.add(k); });
+      const allKeys = Array.from(dateSet).sort();
+
       if (state.reportPeriod === 'all') return allKeys;
-      if (state.reportPeriod === '1') return (state.diary[state.currentDate] || []).length ? [state.currentDate] : [];
+      if (state.reportPeriod === '1') return dateSet.has(state.currentDate) ? [state.currentDate] : [];
 
       const days = parseInt(state.reportPeriod, 10);
       const end = parseDateKey(getTodayKey());
@@ -1512,25 +2097,40 @@
       const dates = getReportDates();
       const rows = dates.map(date => {
         const entries = getDayEntries(date);
+        const gEntries = getDayGlucose(date);
         const s = sumEntries(entries);
-        return { date, entries, s, note: state.notes[date] || '' };
+        const gVals = gEntries.map(x => Number(x.value));
+        const gAvg = gVals.length ? gVals.reduce((a, b) => a + b, 0) / gVals.length : null;
+        return { date, entries, gEntries, s, gAvg, note: state.notes[date] || '' };
       });
-      const count = rows.length;
-      const avg = count ? rows.reduce((a, r) => {
-        a.kcal += r.s.kcal / count;
-        a.xe += r.s.xe / count;
-        a.p += r.s.p / count;
-        a.f += r.s.f / count;
-        a.c += r.s.c / count;
-        a.fib += r.s.fib / count;
+
+      const foodDays = rows.filter(r => r.entries.length > 0);
+      const avg = foodDays.length ? foodDays.reduce((a, r) => {
+        a.kcal += r.s.kcal / foodDays.length;
+        a.xe += r.s.xe / foodDays.length;
+        a.p += r.s.p / foodDays.length;
+        a.f += r.s.f / foodDays.length;
+        a.c += r.s.c / foodDays.length;
+        a.fib += r.s.fib / foodDays.length;
         return a;
-      }, { kcal: 0, xe: 0, p: 0, f: 0, c: 0, fib: 0 }) : null;
-      return { rows, avg };
+      }, { kcal: 0, xe: 0, p: 0, f: 0, c: 0, fib: 0 }) : { kcal: 0, xe: 0, p: 0, f: 0, c: 0, fib: 0 };
+
+      const allG = rows.flatMap(r => r.gEntries.map(x => Number(x.value)));
+      const gStats = allG.length ? {
+        count: allG.length,
+        avg: allG.reduce((a, b) => a + b, 0) / allG.length,
+        min: Math.min(...allG),
+        max: Math.max(...allG)
+      } : null;
+
+      return { rows, avg, gStats, foodDaysCount: foodDays.length };
     }
 
     function renderReport() {
       document.getElementById('report-patient').value = state.settings.patientName || '';
-      const { rows, avg } = buildReportData();
+      document.querySelectorAll('#period-pills .pill').forEach(p => p.classList.toggle('active', p.dataset.period === state.reportPeriod));
+
+      const { rows, avg, gStats } = buildReportData();
       const box = document.getElementById('report-preview');
       const periodMap = { '1': 'Сьогодні', '7': 'Останні 7 днів', '14': 'Останні 14 днів', '30': 'Останні 30 днів', 'all': 'Весь період' };
 
@@ -1538,21 +2138,30 @@
         box.innerHTML = `<div style="text-align:center;padding:18px 8px">
           <div style="font-size:28px;margin-bottom:6px">📋</div>
           <strong>Немає записів за обраний період</strong>
-          <p class="muted" style="margin:6px 0 0">Додай продукти в щоденник, і тут з'явиться готовий звіт для лікаря.</p>
+          <p class="muted" style="margin:6px 0 0">Додай продукти або виміри цукру в щоденник, і тут з'явиться готовий звіт для лікаря.</p>
         </div>`;
         return;
       }
 
+      const gKpiHtml = gStats ? `
+        <div class="calc-grid" style="margin-top:8px;margin-bottom:10px">
+          <div class="calc-box"><div class="lbl">🩸 Сер. цукор</div><div class="val" style="color:var(--primary)">${round1(gStats.avg).toFixed(1)}</div></div>
+          <div class="calc-box"><div class="lbl">Мін – Макс</div><div class="val">${round1(gStats.min).toFixed(1)}–${round1(gStats.max).toFixed(1)}</div></div>
+          <div class="calc-box"><div class="lbl">Замірів</div><div class="val">${gStats.count}</div></div>
+        </div>` : '';
+
       box.innerHTML = `
         <div class="row-between" style="margin-bottom:8px">
           <div>
-            <div style="font-weight:800;font-size:16px">Щоденник харчування</div>
+            <div style="font-weight:800;font-size:16px">Щоденник харчування та цукру</div>
             <div class="muted">${state.settings.patientName ? 'Пацієнт: ' + escapeHtml(state.settings.patientName) + ' · ' : ''}${periodMap[state.reportPeriod]} (днів із записами: ${rows.length})</div>
           </div>
           <span class="badge badge-neutral">1 ХО = ${state.settings.xeGrams} г</span>
         </div>
 
-        <div class="calc-grid" style="margin-top:10px">
+        ${gKpiHtml}
+
+        <div class="calc-grid" style="margin-top:8px">
           <div class="calc-box"><div class="lbl">Сер. ккал/день</div><div class="val">${Math.round(avg.kcal)}</div></div>
           <div class="calc-box"><div class="lbl">Сер. ХО/день</div><div class="val" style="color:var(--primary)">${round1(avg.xe).toFixed(1)}</div></div>
           <div class="calc-box"><div class="lbl">Сер. вуглеводи</div><div class="val">${round1(avg.c)} г</div></div>
@@ -1565,36 +2174,50 @@
           <thead>
             <tr>
               <th>Дата</th>
+              <th>Цукор</th>
               <th>Ккал</th>
               <th>ХО</th>
-              <th>Б/Ж/В (г)</th>
-              <th>Клітк.</th>
+              <th>Б/Ж/В</th>
             </tr>
           </thead>
           <tbody>
-            ${rows.map(r => `
-              <tr>
-                <td><strong>${r.date}</strong>${r.note ? `<div class="muted" style="font-size:11px">${escapeHtml(r.note)}</div>` : ''}</td>
-                <td>${Math.round(r.s.kcal)}</td>
-                <td><strong>${round1(r.s.xe).toFixed(1)}</strong></td>
-                <td>${round1(r.s.p)}/${round1(r.s.f)}/${round1(r.s.c)}</td>
-                <td>${round1(r.s.fib)} г</td>
-              </tr>`).join('')}
+            ${rows.map(r => {
+              const gTxt = r.gEntries.length
+                ? `<strong>${round1(r.gAvg).toFixed(1)}</strong><div class="muted" style="font-size:10.5px">${r.gEntries.map(x => `${x.time} (${Number(x.value).toFixed(1)})`).join(', ')}</div>`
+                : '—';
+              return `
+                <tr>
+                  <td><strong>${r.date}</strong>${r.note ? `<div class="muted" style="font-size:11px">${escapeHtml(r.note)}</div>` : ''}</td>
+                  <td>${gTxt}</td>
+                  <td>${r.entries.length ? Math.round(r.s.kcal) : '—'}</td>
+                  <td><strong>${r.entries.length ? round1(r.s.xe).toFixed(1) : '—'}</strong></td>
+                  <td>${r.entries.length ? `${round1(r.s.p)}/${round1(r.s.f)}/${round1(r.s.c)}` : '—'}</td>
+                </tr>`;
+            }).join('')}
           </tbody>
         </table>`;
     }
 
     function buildPlainReportText() {
-      const { rows, avg } = buildReportData();
+      const { rows, avg, gStats, foodDaysCount } = buildReportData();
       if (!rows.length) return '';
       const lines = [];
-      lines.push('ЗВІТ ЩОДЕННИКА ХАРЧУВАННЯ — ГЛЮКОБАЛАНС');
+      lines.push('ЗВІТ ЩОДЕННИКА ХАРЧУВАННЯ ТА ЦУКРУ — ГЛЮКОБАЛАНС');
       if (state.settings.patientName) lines.push(`Пацієнт: ${state.settings.patientName}`);
-      lines.push(`Правило: 1 ХО = ${state.settings.xeGrams} г вуглеводів | Днів у звіті: ${rows.length}`);
-      lines.push(`Середнє за день: ${Math.round(avg.kcal)} ккал | ${round1(avg.xe).toFixed(1)} ХО | Б ${round1(avg.p)} г | Ж ${round1(avg.f)} г | В ${round1(avg.c)} г | Клітковина ${round1(avg.fib)} г`);
+      lines.push(`Правило: 1 ХО = ${state.settings.xeGrams} г вуглеводів | Ціль цукру: ${state.settings.glucoseMin}–${state.settings.glucoseMax} ммоль/л`);
+      if (gStats) {
+        lines.push(`🩸 Цукор (${gStats.count} зам.): середній ${round1(gStats.avg).toFixed(1)} ммоль/л (мін ${round1(gStats.min).toFixed(1)} – макс ${round1(gStats.max).toFixed(1)})`);
+      }
+      if (foodDaysCount) {
+        lines.push(`🍽️ Середнє за день: ${Math.round(avg.kcal)} ккал | ${round1(avg.xe).toFixed(1)} ХО | Б ${round1(avg.p)} г | Ж ${round1(avg.f)} г | В ${round1(avg.c)} г | Клітковина ${round1(avg.fib)} г`);
+      }
       lines.push('----------------------------------------');
       rows.forEach(r => {
-        lines.push(`📅 ${r.date}: ${Math.round(r.s.kcal)} ккал, ${round1(r.s.xe).toFixed(1)} ХО (Б ${round1(r.s.p)} / Ж ${round1(r.s.f)} / В ${round1(r.s.c)} / Кл ${round1(r.s.fib)} г)`);
+        lines.push(`📅 ${r.date}` + (r.entries.length ? `: ${Math.round(r.s.kcal)} ккал, ${round1(r.s.xe).toFixed(1)} ХО (Б ${round1(r.s.p)} / Ж ${round1(r.s.f)} / В ${round1(r.s.c)} / Кл ${round1(r.s.fib)} г)` : ''));
+        if (r.gEntries.length) {
+          const gLine = r.gEntries.map(g => `${g.time} — ${Number(g.value).toFixed(1)} ммоль/л (${GLUCOSE_CONTEXT_PLAIN[g.context] || 'Інше'}${g.note ? ': ' + g.note : ''})`).join('; ');
+          lines.push(`  🩸 Цукор: ${gLine}`);
+        }
         MEALS.forEach(m => {
           const mItems = r.entries.filter(e => e.meal === m.id);
           if (mItems.length) {
@@ -1624,33 +2247,36 @@
     }
 
     function downloadReportHTML() {
-      const { rows, avg } = buildReportData();
+      const { rows, avg, gStats } = buildReportData();
       if (!rows.length) return showToast('Немає даних для експорту');
-      const doc = `<!DOCTYPE html><html lang="uk"><head><meta charset="UTF-8"><title>Звіт харчування ГлюкоБаланс</title>
+      const doc = `<!DOCTYPE html><html lang="uk"><head><meta charset="UTF-8"><title>Звіт ГлюкоБаланс</title>
 <style>
-body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:24px auto;padding:0 16px;font-size:14px;line-height:1.45}
+body{font-family:Arial,sans-serif;color:#111;max-width:860px;margin:24px auto;padding:0 16px;font-size:14px;line-height:1.45}
 h1{font-size:20px;margin:0 0 6px} .meta{color:#555;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
-.box{border:1px solid #ddd;border-radius:8px;padding:10px} .box strong{font-size:18px;display:block}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.box{border:1px solid #ddd;border-radius:8px;padding:10px} .box strong{font-size:17px;display:block;margin-top:2px}
 table{width:100%;border-collapse:collapse;margin-bottom:16px} th,td{border:1px solid #ddd;padding:7px;text-align:left;vertical-align:top}
-th{background:#f4f6f8} .note{font-size:12px;color:#555;border-top:1px solid #ddd;padding-top:10px;margin-top:20px}
+th{background:#f4f6f8} .g-row{margin-bottom:4px} .g-photo{max-width:110px;max-height:80px;border-radius:6px;border:1px solid #ccc;display:block;margin-top:3px}
+.note{font-size:12px;color:#555;border-top:1px solid #ddd;padding-top:10px;margin-top:20px}
 </style></head><body>
-<h1>Щоденник харчування для лікаря (ГлюкоБаланс)</h1>
-<div class="meta">${state.settings.patientName ? 'Пацієнт: <strong>' + escapeHtml(state.settings.patientName) + '</strong> · ' : ''}Дата формування: ${getTodayKey()} · Правило: 1 ХО = ${state.settings.xeGrams} г вуглеводів</div>
+<h1>Щоденник харчування та вимірів цукру (ГлюкоБаланс)</h1>
+<div class="meta">${state.settings.patientName ? 'Пацієнт: <strong>' + escapeHtml(state.settings.patientName) + '</strong> · ' : ''}Дата формування: ${getTodayKey()} · Правило: 1 ХО = ${state.settings.xeGrams} г · Ціль цукру: ${state.settings.glucoseMin}–${state.settings.glucoseMax} ммоль/л</div>
 <div class="grid">
+<div class="box">Середній цукор<strong>${gStats ? round1(gStats.avg).toFixed(1) + ' ммоль/л (' + round1(gStats.min).toFixed(1) + '–' + round1(gStats.max).toFixed(1) + ')' : '—'}</strong></div>
 <div class="box">Середнє ккал/день<strong>${Math.round(avg.kcal)} ккал</strong></div>
 <div class="box">Середнє ХО/день<strong>${round1(avg.xe).toFixed(1)} ХО</strong></div>
-<div class="box">Середнє Б / Ж / В / Клітк.<strong>${round1(avg.p)} / ${round1(avg.f)} / ${round1(avg.c)} / ${round1(avg.fib)} г</strong></div>
+<div class="box">Середнє Б/Ж/В/Клітк.<strong>${round1(avg.p)} / ${round1(avg.f)} / ${round1(avg.c)} / ${round1(avg.fib)} г</strong></div>
 </div>
-<table><thead><tr><th>Дата</th><th>Підсумок дня</th><th>Прийоми їжі</th></tr></thead><tbody>
+<table><thead><tr><th>Дата</th><th>Виміри цукру</th><th>Підсумок дня</th><th>Прийоми їжі</th></tr></thead><tbody>
 ${rows.map(r => `<tr>
 <td><strong>${r.date}</strong>${r.note ? '<br><small>Нотатка: ' + escapeHtml(r.note) + '</small>' : ''}</td>
-<td>${Math.round(r.s.kcal)} ккал<br><strong>${round1(r.s.xe).toFixed(1)} ХО</strong><br>Б ${round1(r.s.p)} · Ж ${round1(r.s.f)} · В ${round1(r.s.c)} · Кл ${round1(r.s.fib)} г</td>
-<td>${MEALS.map(m => {
+<td>${r.gEntries.length ? r.gEntries.map(g => `<div class="g-row"><strong>${escapeHtml(g.time)} — ${Number(g.value).toFixed(1)} ммоль/л</strong> (${escapeHtml(GLUCOSE_CONTEXT_PLAIN[g.context] || 'Інше')})${g.note ? '<br><small>' + escapeHtml(g.note) + '</small>' : ''}${g.photo ? `<img class="g-photo" src="${g.photo}" alt="Фото"/>` : ''}</div>`).join('') : '—'}</td>
+<td>${r.entries.length ? `${Math.round(r.s.kcal)} ккал<br><strong>${round1(r.s.xe).toFixed(1)} ХО</strong><br>Б ${round1(r.s.p)} · Ж ${round1(r.s.f)} · В ${round1(r.s.c)} · Кл ${round1(r.s.fib)} г` : '—'}</td>
+<td>${r.entries.length ? MEALS.map(m => {
   const items = r.entries.filter(e => e.meal === m.id);
   if (!items.length) return '';
   return `<div><strong>${m.label}:</strong> ${items.map(i => `${escapeHtml(i.name)} (${i.grams} г, ${round1(calcNutrition(i, i.grams).xe).toFixed(1)} ХО)`).join(', ')}</div>`;
-}).join('')}</td>
+}).join('') : '—'}</td>
 </tr>`).join('')}
 </tbody></table>
 <div class="note">Медичний дисклеймер: звіт сформовано користувачем у додатку «ГлюкоБаланс» для самоконтролю. Не замінює консультацію лікаря та не є призначенням дози інсуліну.</div>
@@ -1662,31 +2288,59 @@ ${rows.map(r => `<tr>
     function downloadReportCSV() {
       const { rows } = buildReportData();
       if (!rows.length) return showToast('Немає даних для експорту');
-      const header = ['Дата', 'Прийом їжі', 'Продукт', 'Стан', 'Вага (г)', 'Ккал', 'Білки (г)', 'Жири (г)', 'Вуглеводи (г)', 'Клітковина (г)', 'ХО', 'ГІ', 'ГН', 'Нотатка дня'];
-      const lines = [header.join(';')];
-      const mealLabelMap = Object.fromEntries(MEALS.map(m => [m.id, m.label]));
-      rows.forEach(r => {
-        r.entries.forEach(e => {
-          const n = calcNutrition(e, e.grams);
-          const cols = [
-            r.date,
-            mealLabelMap[e.meal] || e.meal,
-            `"${(e.name || '').replace(/"/g, '""')}"`,
-            e.state || '',
-            e.grams,
-            Math.round(n.kcal),
-            round1(n.p),
-            round1(n.f),
-            round1(n.c),
-            round1(n.fib),
-            round1(n.xe),
-            e.gi,
-            round1(n.gl),
-            `"${(r.note || '').replace(/"/g, '""')}"`
-          ];
-          lines.push(cols.join(';'));
+      const lines = [];
+
+      // Section 1: Blood sugar measurements
+      const hasGlucose = rows.some(r => r.gEntries.length > 0);
+      if (hasGlucose) {
+        lines.push(['ВИМІРИ ЦУКРУ (ГЛЮКОЗА)'].join(';'));
+        lines.push(['Дата', 'Час', 'Цукор (ммоль/л)', 'Контекст', 'Коментар', 'Фото прикріплено'].join(';'));
+        rows.forEach(r => {
+          r.gEntries.forEach(g => {
+            lines.push([
+              r.date,
+              g.time || '',
+              Number(g.value).toFixed(1),
+              GLUCOSE_CONTEXT_PLAIN[g.context] || 'Інше',
+              `"${(g.note || '').replace(/"/g, '""')}"`,
+              g.photo ? 'Так' : 'Ні'
+            ].join(';'));
+          });
         });
-      });
+        lines.push('');
+      }
+
+      // Section 2: Food diary
+      const hasFood = rows.some(r => r.entries.length > 0);
+      if (hasFood) {
+        lines.push(['ЩОДЕННИК ХАРЧУВАННЯ'].join(';'));
+        const header = ['Дата', 'Прийом їжі', 'Продукт', 'Стан', 'Вага (г)', 'Ккал', 'Білки (г)', 'Жири (г)', 'Вуглеводи (г)', 'Клітковина (г)', 'ХО', 'ГІ', 'ГН', 'Нотатка дня'];
+        lines.push(header.join(';'));
+        const mealLabelMap = Object.fromEntries(MEALS.map(m => [m.id, m.label]));
+        rows.forEach(r => {
+          r.entries.forEach(e => {
+            const n = calcNutrition(e, e.grams);
+            const cols = [
+              r.date,
+              mealLabelMap[e.meal] || e.meal,
+              `"${(e.name || '').replace(/"/g, '""')}"`,
+              e.state || '',
+              e.grams,
+              Math.round(n.kcal),
+              round1(n.p),
+              round1(n.f),
+              round1(n.c),
+              round1(n.fib),
+              round1(n.xe),
+              e.gi,
+              round1(n.gl),
+              `"${(r.note || '').replace(/"/g, '""')}"`
+            ];
+            lines.push(cols.join(';'));
+          });
+        });
+      }
+
       downloadFile(`glukobalans-zvit-${getTodayKey()}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
       showToast('Таблицю Excel (CSV) завантажено');
     }
@@ -1713,7 +2367,7 @@ ${rows.map(r => `<tr>
       if (!text) return showToast('Немає даних для відправки');
       if (navigator.share) {
         try {
-          await navigator.share({ title: 'Звіт харчування — ГлюкоБаланс', text });
+          await navigator.share({ title: 'Звіт харчування та цукру — ГлюкоБаланс', text });
           return;
         } catch (e) {}
       }
@@ -1724,6 +2378,8 @@ ${rows.map(r => `<tr>
     function renderSettings() {
       document.getElementById('xe-10').classList.toggle('active', state.settings.xeGrams === 10);
       document.getElementById('xe-12').classList.toggle('active', state.settings.xeGrams === 12);
+      document.getElementById('set-gmin').value = state.settings.glucoseMin;
+      document.getElementById('set-gmax').value = state.settings.glucoseMax;
       const g = state.settings.goals;
       document.getElementById('set-kcal').value = g.kcal;
       document.getElementById('set-xe').value = g.xe;
@@ -1732,6 +2388,18 @@ ${rows.map(r => `<tr>
       document.getElementById('set-c').value = g.c;
       document.getElementById('set-fib').value = g.fib;
       applyTheme();
+    }
+
+    function saveGlucoseRange() {
+      let gmin = parseFloat(document.getElementById('set-gmin').value) || 3.9;
+      let gmax = parseFloat(document.getElementById('set-gmax').value) || 7.8;
+      if (gmin >= gmax) gmax = round1(gmin + 1.0);
+      state.settings.glucoseMin = round1(gmin);
+      state.settings.glucoseMax = round1(gmax);
+      saveJSON(STORAGE_KEYS.settings, state.settings);
+      renderSettings();
+      renderDiary();
+      showToast(`Діапазон цукру: ${state.settings.glucoseMin}–${state.settings.glucoseMax} ммоль/л`);
     }
 
     function saveGoals() {
@@ -1748,11 +2416,27 @@ ${rows.map(r => `<tr>
       showToast('Денні цілі збережено');
     }
 
+    function clearOnlyPhotos() {
+      if (!confirm('Видалити всі прикріплені фото глюкометра? Цифри вимірів і щоденник залишаться.')) return;
+      let count = 0;
+      Object.keys(state.glucose).forEach(date => {
+        (state.glucose[date] || []).forEach(item => {
+          if (item.photo) { item.photo = null; count++; }
+        });
+      });
+      saveJSON(STORAGE_KEYS.glucose, state.glucose);
+      renderDiary();
+      renderReport();
+      showToast(count ? `Очищено фото: ${count}` : 'Прикріплених фото немає');
+    }
+
     function clearAllDiary() {
-      if (!confirm('Точно видалити всі записи щоденника? Власні продукти та налаштування залишаться.')) return;
+      if (!confirm('Точно видалити всі записи харчування та виміри цукру? Власні продукти та налаштування залишаться.')) return;
       state.diary = {};
+      state.glucose = {};
       state.notes = {};
       saveJSON(STORAGE_KEYS.diary, state.diary);
+      saveJSON(STORAGE_KEYS.glucose, state.glucose);
       saveJSON(STORAGE_KEYS.notes, state.notes);
       renderDiary();
       renderReport();
@@ -1774,7 +2458,7 @@ ${rows.map(r => `<tr>
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
     }
 
     // INIT
